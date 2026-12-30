@@ -6,7 +6,7 @@ Ekstensi Google Chrome (Manifest V3) untuk menerjemahkan ucapan dari audio tab s
 - **Bahasa antarmuka:** Indonesia, Inggris, dan Jepang
 - **Ketersediaan:** kandidat rilis untuk pengujian terbatas
 
-> English version: [README.en.md](README.en.md)
+> English version: [README.en.md](README.en.md) · Versi Jepang: [README.jp.md](README.jp.md)
 
 ## Ringkasan
 
@@ -140,7 +140,8 @@ Live Speech Translator/
 │   └── ja/messages.json
 ├── README.md                  # ringkasan untuk halaman GitHub
 ├── README.id.md
-└── README.en.md
+├── README.en.md
+└── README.jp.md
 ```
 
 ## Batasan yang perlu diketahui

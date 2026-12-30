@@ -33,6 +33,7 @@ Free Google Translate requires no API key. Deepgram, Groq Whisper, Gemini, Cloud
 
 - [Full documentation — English](README.en.md)
 - [Dokumentasi lengkap — Bahasa Indonesia](README.id.md)
+- [Dokumentasi lengkap — Bahasa Jepang](README.jp.md)
 
 ## License
 

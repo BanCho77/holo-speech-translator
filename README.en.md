@@ -6,7 +6,7 @@ A Google Chrome extension (Manifest V3) that translates speech from tab audio in
 - **Interface languages:** English, Indonesian, and Japanese
 - **Availability:** release candidate for limited testing
 
-> Versi Bahasa Indonesia: [README.id.md](README.id.md)
+> Bahasa Indonesia: [README.id.md](README.id.md) · 日本語: [README.jp.md](README.jp.md)
 
 ## Overview
 
@@ -140,7 +140,8 @@ Live Speech Translator/
 │   └── ja/messages.json
 ├── README.md                  # simple overview for the GitHub landing page
 ├── README.id.md
-└── README.en.md
+├── README.en.md
+└── README.jp.md
 ```
 
 ## Known limitations
