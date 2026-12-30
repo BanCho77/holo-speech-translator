@@ -425,6 +425,7 @@ async function startSession(tabId, panelOnlyOverride) {
                "i18n/common.js",
                "i18n/en/common.js",
                "i18n/id/common.js",
+               "i18n/ja/common.js",
                "content/content.js",
             ],
          });
@@ -1205,7 +1206,8 @@ try {
   importScripts(
     "../i18n/common.js",
     "../i18n/en/common.js",
-    "../i18n/id/common.js"
+    "../i18n/id/common.js",
+    "../i18n/ja/common.js"
   );
 } catch (err) {
   console.warn("Background i18n import:", err);

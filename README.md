@@ -12,7 +12,7 @@
 - Translation into one or two target languages.
 - Speech recognition options: Chrome Web Speech, Deepgram, or Groq Whisper.
 - Side panel with subtitle history.
-- English and Indonesian interface.
+- English, Indonesian, and Japanese interface.
 
 ## Installation
 
@@ -22,16 +22,6 @@
 2. Open `chrome://extensions` in Google Chrome 135+.
 3. Enable **Developer mode**.
 4. Click **Load unpacked** and select the extracted folder containing `manifest.json`.
-
-### Option 2: Clone with Git
-
-1. Clone this repository:
-   ```bash
-   git clone https://github.com/BanCho77/holo-speech-translator.git
-   ```
-2. Open `chrome://extensions` in Google Chrome 135+.
-3. Enable **Developer mode**.
-4. Click **Load unpacked** and select the `holo-speech-translator` folder.
 
 ## Usage
 

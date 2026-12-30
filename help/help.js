@@ -25,7 +25,7 @@ initHelpI18n();
 
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area === "local" && changes.uiLanguage) {
-    ExtensionI18n.lang = changes.uiLanguage.newValue === "id" ? "id" : "en";
+    ExtensionI18n.setLang(changes.uiLanguage.newValue);
     ExtensionI18n.applyToElements();
   }
 });

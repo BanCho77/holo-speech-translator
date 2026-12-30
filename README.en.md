@@ -3,7 +3,7 @@
 A Google Chrome extension (Manifest V3) that translates speech from tab audio into live subtitles over videos and live streams.
 
 - **Version:** 2.1.0
-- **Interface languages:** English and Indonesian
+- **Interface languages:** English, Indonesian, and Japanese
 - **Availability:** release candidate for limited testing
 
 > Versi Bahasa Indonesia: [README.id.md](README.id.md)
@@ -128,14 +128,16 @@ Live Speech Translator/
 ├── i18n/
 │   ├── common.js
 │   ├── en/
-│   └── id/
+│   ├── id/
+│   └── ja/
 ├── icons/
 │   ├── icon-16.png
 │   ├── icon-32.png
 │   └── icon-128.png
 ├── _locales/
 │   ├── en/messages.json
-│   └── id/messages.json
+│   ├── id/messages.json
+│   └── ja/messages.json
 ├── README.md                  # simple overview for the GitHub landing page
 ├── README.id.md
 └── README.en.md

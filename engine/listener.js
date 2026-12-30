@@ -1214,7 +1214,7 @@ chrome.storage.onChanged.addListener((changes, area) => {
 // Interface language (UI Language) changes — apply immediately without restarting.
 chrome.storage.onChanged.addListener((changes, area) => {
    if (area !== "local" || !changes.uiLanguage) return;
-   ExtensionI18n.lang = changes.uiLanguage.newValue === "id" ? "id" : "en";
+   ExtensionI18n.setLang(changes.uiLanguage.newValue);
    ExtensionI18n.applyToElements();
    if (running) setStatus(statusKind, view.title.textContent, statusSub);
 });

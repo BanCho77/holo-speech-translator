@@ -1,0 +1,14 @@
+{
+   "extName": {
+      "message": "HOLO Speech Translator",
+      "description": "拡張機能の名前"
+   },
+   "extDescription": {
+      "message": "動画やライブ配信の上にリアルタイムで翻訳字幕を表示。音声はタブから直接キャプチャします。",
+      "description": "拡張機能の説明"
+   },
+   "cmdToggle": {
+      "message": "聞き取りの開始 / 停止",
+      "description": "聞き取りを開始または停止するキーボードショートカット"
+   }
+}

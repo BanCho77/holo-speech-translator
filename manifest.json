@@ -58,6 +58,7 @@
             "i18n/common.js",
             "i18n/en/common.js",
             "i18n/id/common.js",
+            "i18n/ja/common.js",
             "content/content.js"
          ],
          "run_at": "document_idle",

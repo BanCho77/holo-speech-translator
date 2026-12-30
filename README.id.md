@@ -3,7 +3,7 @@
 Ekstensi Google Chrome (Manifest V3) untuk menerjemahkan ucapan dari audio tab secara langsung menjadi subtitle di atas video atau siaran langsung.
 
 - **Versi:** 2.1.0
-- **Bahasa antarmuka:** Indonesia dan Inggris
+- **Bahasa antarmuka:** Indonesia, Inggris, dan Jepang
 - **Ketersediaan:** kandidat rilis untuk pengujian terbatas
 
 > English version: [README.en.md](README.en.md)
@@ -128,14 +128,16 @@ Live Speech Translator/
 ├── i18n/
 │   ├── common.js
 │   ├── en/
-│   └── id/
+│   ├── id/
+│   └── ja/
 ├── icons/
 │   ├── icon-16.png
 │   ├── icon-32.png
 │   └── icon-128.png
 ├── _locales/
 │   ├── en/messages.json
-│   └── id/messages.json
+│   ├── id/messages.json
+│   └── ja/messages.json
 ├── README.md                  # ringkasan untuk halaman GitHub
 ├── README.id.md
 └── README.en.md
