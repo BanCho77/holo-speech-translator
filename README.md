@@ -1,40 +1,40 @@
 <p align="center">
-  <img src="icons/icon-128.png" alt="Logo HOLO Speech Translator" width="120" />
+  <img src="icons/icon-128.png" alt="HOLO Speech Translator logo" width="120" />
 </p>
 
 <h1 align="center">HOLO Speech Translator</h1>
 
-<p align="center">Ekstensi Chrome untuk menerjemahkan ucapan dari audio tab menjadi subtitle langsung di atas video.</p>
+<p align="center">A Chrome extension that turns speech from tab audio into live subtitles over videos.</p>
 
-## Fitur
+## Features
 
-- Subtitle langsung di halaman video atau siaran.
-- Terjemahan ke satu atau dua bahasa target.
-- Pilihan pengenalan suara: Chrome Web Speech, Deepgram, atau Groq Whisper.
-- Panel samping untuk riwayat subtitle.
-- Antarmuka Indonesia dan Inggris.
+- Live subtitles on video pages and live streams.
+- Translation into one or two target languages.
+- Speech recognition options: Chrome Web Speech, Deepgram, or Groq Whisper.
+- Side panel with subtitle history.
+- English and Indonesian interface.
 
-## Instalasi
+## Installation
 
-1. Clone repositori ini:
+1. Clone this repository:
    ```bash
    git clone https://github.com/BanCho77/holo-speech-translator.git
    ```
-2. Buka `chrome://extensions` di Google Chrome 135+.
-3. Aktifkan **Developer mode**.
-4. Klik **Load unpacked**, lalu pilih folder `holo-speech-translator`.
+2. Open `chrome://extensions` in Google Chrome 135+.
+3. Enable **Developer mode**.
+4. Click **Load unpacked** and select the `holo-speech-translator` folder.
 
-## Penggunaan
+## Usage
 
-Buka video atau siaran yang memiliki suara, klik ikon ekstensi, pilih bahasa dan mesin yang diinginkan, lalu tekan **Start listening**.
+Open a video or live stream with audio, click the extension icon, choose the languages and engines you want, then click **Start listening**.
 
-Google Translate gratis tidak memerlukan API key. Deepgram, Groq Whisper, Gemini, Cloudflare, dan DeepL memerlukan API key milik sendiri. Kunci disimpan di penyimpanan lokal browser.
+Free Google Translate requires no API key. Deepgram, Groq Whisper, Gemini, Cloudflare, and DeepL require your own API keys. Keys are stored in local browser storage.
 
-## Dokumentasi
+## Documentation
 
-- [Dokumentasi lengkap — Bahasa Indonesia](README.id.md)
 - [Full documentation — English](README.en.md)
+- [Dokumentasi lengkap — Bahasa Indonesia](README.id.md)
 
-## Lisensi
+## License
 
-Kode dilisensikan di bawah [MIT License](LICENSE). Nama **HOLO** dan logonya tidak termasuk dalam lisensi tersebut.
+Code is licensed under the [MIT License](LICENSE). The HOLO name and logo are not covered by that license.
