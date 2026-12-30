@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>HOLO Speech Translator</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img class="logo" src="../icons/icon-128.png" alt="" width="36" height="36" />
+      <div><strong id="appName" data-i18n="appName">HOLO Speech Translator</strong><span id="appSubtitle" data-i18n="appSubtitle">Live subtitles</span></div>
+    </div>
+    <div class="header-actions">
+      <select id="uiLanguage" class="ui-language" data-i18n-aria="interfaceLanguage" aria-label="Interface language">
+        <option value="en">English</option>
+        <option value="id">Indonesia</option>
+      </select>
+      <button type="button" id="btnTheme" class="icon-btn" data-i18n-title="theme" title="Theme">◐</button>
+      <button type="button" id="btnHelp" class="icon-btn" data-i18n-title="help" title="Help">?</button>
+      <span class="status-dot" id="statusDot" data-i18n-title="status" title="Status"><span id="statusText" hidden></span></span>
+    </div>
+  </header>
+
+  <div class="shell">
+    <aside class="sidebar" data-i18n-aria="mainMenu" aria-label="Main menu">
+      <button type="button" class="nav-btn active" data-page="home" data-i18n-title="home" title="Home">⌂</button>
+      <button type="button" class="nav-btn" data-page="appearance" data-i18n-title="appearance" title="Appearance">◉</button>
+      <button type="button" class="nav-btn" data-page="ai" data-i18n-title="ai" title="AI engine">AI</button>
+    </aside>
+
+    <main class="content">
+      <section class="page active" id="page-home">
+        <button id="btnToggle" class="cta" type="button">
+          <span id="ctaIcon">▶</span><span id="ctaLabel" data-i18n="start">Start listening</span>
+        </button>
+        <p class="status-sub" id="statusSub">Open a video or live stream, then press Start.</p>
+
+        <div class="pair-actions">
+          <button id="btnPanel" class="secondary-btn" type="button"><span aria-hidden="true">▥</span> <span data-i18n="panel">Side panel</span></button>
+        </div>
+
+        <div class="card">
+          <label class="row"><span data-i18n="spoken">Spoken language</span><select id="speechLang"></select></label>
+          <label class="row"><span data-i18n="primary">Primary translation</span><select id="targetLang"></select></label>
+          <label class="row"><span data-i18n="engineTranslation">Translation engine</span><select id="engineHome">
+            <option value="auto" data-i18n="engineGoogleTranslate">Google Translate (free, no key)</option>
+            <option value="gemini">Gemini</option>
+            <option value="groq">Groq</option>
+            <option value="cloudflare">Cloudflare AI</option>
+            <option value="deepl">DeepL Free</option>
+          </select></label>
+          <label class="row"><span data-i18n="sttProvider">STT provider</span><select id="sttEngineHome">
+            <option value="chrome" data-i18n="sttChrome">Chrome Web Speech (default)</option>
+            <option value="deepgram" data-i18n="sttDeepgram">Deepgram (WebSocket real-time)</option>
+            <option value="groq_whisper" data-i18n="sttGroqWhisper">Groq Whisper (REST, 5 seconds)</option>
+          </select></label>
+          <label class="row"><span data-i18n="second">Second language</span><select id="secondaryLang"></select></label>
+          <label class="switch-row"><span data-i18n="enableSecond">Enable second language</span><input id="secondaryEnabled" type="checkbox" class="switch" /></label>
+          <label class="switch-row"><span data-i18n="mixed">Mixed-language detection</span><input id="mixedLanguageEnabled" type="checkbox" class="switch" /></label>
+          <label class="row"><span data-i18n="preset">Language preset</span><select id="segmentPreset"><option value="auto" data-i18n="presetAuto">Automatic</option><option value="fast" data-i18n="presetFast">Fast</option><option value="normal" data-i18n="presetNormal">Normal</option><option value="cjk" data-i18n="presetCjk">Accurate CJK/Korean</option></select></label>
+        </div>
+      </section>
+
+      <section class="page" id="page-appearance">
+        <div class="card">
+          <h2 data-i18n="appearance">Appearance</h2>
+          <label class="switch-row"><span data-i18n="original">Show original text</span><input id="showTranscript" type="checkbox" class="switch" /></label>
+          <label class="switch-row"><span data-i18n="translation">Show translation</span><input id="showTranslation" type="checkbox" class="switch" /></label>
+          <label class="switch-row"><span data-i18n="wholeOverlay">Show entire overlay</span><input id="showOverlay" type="checkbox" class="switch" /></label>
+          <label class="switch-row"><span data-i18n="outline">Text outline</span><input id="outline" type="checkbox" class="switch" /></label>
+          <label class="switch-row"><span data-i18n="tts">Read translation aloud</span><input id="tts" type="checkbox" class="switch" /></label>
+        </div>
+        <div class="card">
+          <label class="slider-row"><span data-i18n="size">Text size</span><input id="fontSize" type="range" min="16" max="64" /><em id="fontSizeValue">30 px</em></label>
+          <label class="slider-row"><span data-i18n="background">Background</span><input id="bgOpacity" type="range" min="0" max="1" step="0.05" /><em id="bgOpacityValue">55%</em></label>
+          <div class="position-row"><span data-i18n="position">Position</span><div id="positionSeg"><button data-pos="top" data-i18n="top">Top</button><button data-pos="middle" data-i18n="middle">Middle</button><button data-pos="bottom" data-i18n="bottom">Bottom</button></div><button id="btnResetPos" type="button" data-i18n="reset">Reset</button></div>
+        </div>
+        <div class="card">
+          <label class="slider-row"><span data-i18n="pause">Pause after speech</span><input id="sentencePause" type="range" min="300" max="1800" step="100" /><em id="sentencePauseValue">700 ms</em></label>
+          <label class="row"><span data-i18n="words">Translate after words</span><select id="maxWords"><option value="0" data-i18n="off">Off</option><option value="8">8</option><option value="12">12</option><option value="16">16</option><option value="20">20</option><option value="30">30</option></select></label>
+        </div>
+      </section>
+
+      <section class="page" id="page-ai">
+        <div class="card">
+          <h2 data-i18n="aiTranslation">Translation AI</h2>
+          <p class="note" data-i18n="translationNote">Converts recognized speech into your target language.</p>
+
+          <label class="row"><span data-i18n="engineTranslation">Translation engine</span><select id="engineAi">
+            <option value="auto" data-i18n="engineGoogleTranslate">Google Translate (free, no key)</option>
+            <option value="gemini">Gemini</option>
+            <option value="groq">Groq</option>
+            <option value="cloudflare">Cloudflare AI</option>
+            <option value="deepl">DeepL Free</option>
+          </select></label>
+
+          <div class="keybox" id="boxGemini" hidden>
+            <input id="keyGemini" type="password" placeholder="Gemini API key" />
+            <button type="button" id="btnClearGemini" class="clear-icon" aria-label="Clear Gemini key" title="Clear key">✕</button>
+            <small class="note">Key from aistudio.google.com</small>
+          </div>
+          <div class="keybox" id="boxGroq" hidden>
+            <input id="keyGroq" type="password" placeholder="Groq API key" />
+            <button type="button" id="btnClearGroq" class="clear-icon" aria-label="Clear Groq key" title="Clear key">✕</button>
+            <small class="note">Key from console.groq.com</small>
+          </div>
+          <div class="keybox" id="boxCloudflare" hidden>
+            <input id="cfAccount" type="text" placeholder="Account ID" />
+            <input id="cfToken" type="password" placeholder="API token" />
+            <button type="button" id="btnClearCloudflare" class="clear-icon" aria-label="Clear Cloudflare keys" title="Clear keys">✕</button>
+            <small class="note">Key from dash.cloudflare.com</small>
+          </div>
+          <div class="keybox" id="boxDeepl" hidden>
+            <input id="keyDeepl" type="password" placeholder="DeepL API key" />
+            <button type="button" id="btnClearDeepl" class="clear-icon" aria-label="Clear DeepL key" title="Clear key">✕</button>
+            <small class="note">Key from deepl.com</small>
+          </div>
+
+          <div class="row actions">
+            <button type="button" id="btnSaveKey" class="key-btn primary" data-i18n="saveTranslationKey">Save translation key</button>
+            <button type="button" id="btnTestEngine" class="key-btn" data-i18n="testTranslationEngine">Test translation engine</button>
+          </div>
+        </div>
+
+        <div class="card stt-card">
+          <h2 data-i18n="aiStt">Speech-to-Text (STT AI)</h2>
+
+          <p class="note" data-i18n="sttNote">Converts video audio into text. Deepgram and Groq Whisper run directly in the browser.</p>
+
+          <label class="row"><span data-i18n="sttProvider">STT provider</span><select id="sttEngineAi">
+            <option value="chrome" data-i18n="sttChrome">Chrome Web Speech (default)</option>
+            <option value="deepgram" data-i18n="sttDeepgram">Deepgram (WebSocket real-time)</option>
+            <option value="groq_whisper" data-i18n="sttGroqWhisper">Groq Whisper (REST, 5 seconds)</option>
+          </select></label>
+
+          <div class="keybox" id="boxDeepgram" hidden>
+            <input id="keyDeepgram" type="password" placeholder="Deepgram API key" />
+            <button type="button" id="btnClearDeepgram" class="clear-icon" aria-label="Clear Deepgram key" title="Clear key">✕</button>
+            <small class="note" data-i18n="deepgramKeyNote">Get from console.deepgram.com — Free Tier $200.</small>
+          </div>
+          <div class="keybox" id="boxGroqWhisper" hidden>
+            <input id="keyGroqWhisper" type="password" placeholder="Groq API key" />
+            <button type="button" id="btnClearGroqWhisper" class="clear-icon" aria-label="Clear Groq Whisper key" title="Clear key">✕</button>
+            <small class="note" data-i18n="groqWhisperKeyNote">Get from console.groq.com — uses Whisper model.</small>
+          </div>
+
+          <div class="row actions">
+            <button type="button" id="btnSaveSttKey" class="key-btn" data-i18n="saveSttKey">Save STT key</button>
+            <button type="button" id="btnTestStt" class="key-btn" data-i18n="testStt">Test STT</button>
+          </div>
+
+          <label class="switch-row">
+            <input type="checkbox" id="chkDiarize" class="switch" />
+            <span data-i18n="diarizeLabel">Separate speakers (diarization)</span>
+            <small class="note" data-i18n="diarizeNote">Label Speaker 1, 2, 3… in the side panel.</small>
+          </label>
+
+          <p id="engineStatus" class="note status" data-i18n="keysSavedLocally">All keys are stored only on this device.</p>
+        </div>
+      </section>
+
+      <div id="toast" class="toast" hidden></div>
+    </main>
+  </div>
+
+  <script src="../i18n/common.js"></script>
+  <script src="../i18n/en/common.js"></script>
+  <script src="../i18n/id/common.js"></script>
+  <script src="../i18n/en/popup.js"></script>
+  <script src="../i18n/id/popup.js"></script>
+  <script src="components/popup-shell.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

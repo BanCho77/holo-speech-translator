@@ -1,0 +1,14 @@
+{
+   "extName": {
+      "message": "HOLO Speech Translator",
+      "description": "Nama ekstensi"
+   },
+   "extDescription": {
+      "message": "Subtitle terjemahan langsung di atas video dan siaran langsung, dengan audio diambil langsung dari tab.",
+      "description": "Deskripsi ekstensi"
+   },
+   "cmdToggle": {
+      "message": "Mulai / berhenti mendengarkan",
+      "description": "Pintasan keyboard untuk memulai atau berhenti"
+   }
+}

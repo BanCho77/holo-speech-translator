@@ -1,0 +1,153 @@
+# HOLO Speech Translator
+
+Ekstensi Google Chrome (Manifest V3) untuk menerjemahkan ucapan dari audio tab secara langsung menjadi subtitle di atas video atau siaran langsung.
+
+- **Versi:** 2.1.0
+- **Bahasa antarmuka:** Indonesia dan Inggris
+- **Ketersediaan:** kandidat rilis untuk pengujian terbatas
+
+> English version: [README.en.md](README.en.md)
+
+## Ringkasan
+
+HOLO Speech Translator menangkap audio dari tab aktif, mengubahnya menjadi teks dengan mesin pengenalan suara, lalu menerjemahkan teks tersebut ke satu atau dua bahasa target. Hasilnya tampil sebagai overlay subtitle di halaman video, jendela mesin, dan riwayat di panel samping.
+
+Dokumen ini sengaja hanya memuat ringkasan teknis, privasi, izin, dan batasan. Panduan penggunaan langkah-demi-langkah tidak disertakan sebagai berkas terpisah.
+
+## Fitur utama
+
+- Overlay subtitle langsung di halaman web yang mendukung video atau siaran langsung.
+- Dua bahasa target: terjemahan utama dan terjemahan sekunder opsional.
+- Riwayat subtitle di panel samping, termasuk salin semua dan bersihkan riwayat.
+- Deteksi bahasa campuran untuk teks Latin di dalam ucapan Jepang, Korea, atau Tionghoa.
+- Pemecahan kalimat otomatis berdasarkan tanda baca, jeda bicara, batas kata, atau pemisahan manual.
+- Tampilan overlay yang dapat diatur: ukuran teks, latar, garis luar, posisi, dan pembacaan terjemahan dengan suara (TTS).
+- Pintasan keyboard `Alt+Shift+1` untuk memulai atau menghentikan sesi.
+
+### Mesin pengenalan suara (STT)
+
+| Mesin | Keterangan |
+| --- | --- |
+| Chrome Web Speech | Bawaan, tanpa kunci API, membutuhkan Chrome 135 atau lebih baru. |
+| Deepgram | WebSocket waktu nyata, mendukung pelabelan pembicara (diarisasi), membutuhkan kunci API Deepgram. |
+| Groq Whisper | REST API dengan potongan audio 5 detik, membutuhkan kunci API Groq. |
+
+### Mesin terjemahan
+
+| Mesin | Keterangan |
+| --- | --- |
+| Google Translate | Gratis tanpa kunci API, dipakai sebagai jalur utama untuk teks sementara dan cadangan terjemahan AI. |
+| MyMemory | Cadangan gratis tanpa kunci API. |
+| Gemini | Opsional, membutuhkan kunci API sendiri. |
+| Groq | Opsional, membutuhkan kunci API sendiri. |
+| Cloudflare Workers AI | Opsional, membutuhkan Account ID dan token API sendiri. |
+| DeepL Free | Opsional, membutuhkan kunci API sendiri. |
+
+Pratinjau teks sementara menggunakan Google Translate agar cepat. Mesin AI opsional terutama dipakai untuk kalimat final. Jika kunci AI belum diisi atau sedang dibatasi, terjemahan kembali ke jalur gratis.
+
+## Kompatibilitas
+
+- **Google Chrome 135 atau lebih baru.** Ekstensi memakai `SpeechRecognition.start(track)` untuk mengenali audio dari track tab dan Side Panel API.
+- Browser lain seperti Firefox, Safari, atau Edge versi lama tidak didukung.
+- Halaman video harus memakai protokol `http` atau `https` dan benar-benar memutar suara.
+- Koneksi internet diperlukan untuk penerjemahan dan untuk STT berbasis cloud.
+
+## Pemasangan untuk pengujian
+
+1. Buka `chrome://extensions`.
+2. Aktifkan **Developer mode**.
+3. Pilih **Load unpacked**, lalu arahkan ke folder ini.
+
+Untuk distribusi publik, ekstensi perlu dipublikasikan melalui Chrome Web Store.
+
+## Privasi dan data
+
+- **Tidak ada telemetri, analitik, iklan, atau server milik proyek ini.** Kode ekstensi hanya menghubungi layanan pihak ketiga yang diperlukan untuk fitur yang dipilih pengguna.
+- **Tidak ada kunci API atau data pribadi yang ditanam di dalam paket.** Kunci API yang dimasukkan pengguna disimpan di `chrome.storage.local` pada perangkat tersebut.
+- **Kunci API tidak dienkripsi.** Siapa pun yang memiliki akses ke profil browser dapat membacanya. Jangan membagikan folder profil Chrome yang berisi kunci.
+- **Audio tab:**
+  - Dengan Chrome Web Speech, audio diproses oleh layanan pengenalan suara Chrome.
+  - Dengan Deepgram, audio tab dikirim langsung ke Deepgram.
+  - Dengan Groq Whisper, potongan audio 5 detik dikirim langsung ke Groq.
+- **Teks yang dikenali** dikirim ke Google Translate, MyMemory, atau penyedia AI yang dipilih untuk diterjemahkan.
+- **Audio tab juga diputar kembali secara lokal** selama penangkapan agar suara video tetap terdengar.
+- **Riwayat subtitle dan status STT** disimpan di `chrome.storage.session` dan tidak ditulis ke berkas terpisah.
+- **Pengaturan umum** seperti bahasa, tampilan, mesin aktif, dan preferensi overlay disimpan di `chrome.storage.sync`. Jika sinkronisasi Chrome aktif, pengaturan tersebut dapat tersinkron ke akun Chrome pengguna. Kunci API tidak ikut disinkronkan.
+- **Berkas di folder ini** hanya berisi kode ekstensi, ikon, dan README. Tidak ada rekaman layar, log, basis data, atau kunci API yang disertakan.
+
+Kebijakan privasi masing-masing penyedia pihak ketiga tetap berlaku atas data yang dikirim ke layanan mereka.
+
+## Izin manifest
+
+| Izin | Alasan |
+| --- | --- |
+| `storage` | Menyimpan pengaturan, bahasa antarmuka, tema, dan kunci API lokal. |
+| `activeTab` | Mengakses tab video yang dipilih pengguna saat memulai sesi. |
+| `scripting` | Menyiapkan overlay subtitle bila content script belum aktif di tab video. |
+| `tabCapture` | Mengambil audio dari tab video. |
+| `sidePanel` | Menampilkan riwayat subtitle di panel samping Chrome. |
+
+**Host permission** hanya mencakup endpoint layanan yang digunakan: Google Translate, MyMemory, Gemini, Groq, Cloudflare, DeepL Free/Pro, dan Deepgram.
+
+**Content script** berjalan di semua halaman web yang cocok dengan `<all_urls>` agar overlay dapat ditampilkan di situs video mana pun. Resource internal tidak diekspos melalui `web_accessible_resources`.
+
+## Struktur folder
+
+```text
+Live Speech Translator/
+├── manifest.json
+├── background/
+│   └── background.js          # service worker, sesi, riwayat, proxy terjemahan
+├── content/
+│   └── content.js             # overlay subtitle di halaman video
+├── engine/
+│   ├── listener.html
+│   ├── listener.css
+│   └── listener.js            # jendela mesin: audio, STT, antrean terjemahan
+├── listener/
+│   └── modules/
+│       ├── ai-stt.js          # klien Deepgram dan Groq Whisper
+│       ├── audio-capture.js
+│       ├── mixed-language.js
+│       ├── recognition.js
+│       └── sentence-segmenter.js
+├── popup/
+│   ├── popup.html
+│   ├── popup.css
+│   ├── popup.js
+│   └── components/popup-shell.js
+├── panel/
+│   ├── panel.html
+│   ├── panel.css
+│   └── panel.js               # panel samping riwayat subtitle
+├── help/
+│   ├── help.html
+│   ├── help.css
+│   └── help.js
+├── i18n/
+│   ├── common.js
+│   ├── en/
+│   └── id/
+├── icons/
+│   ├── icon-16.png
+│   ├── icon-32.png
+│   └── icon-128.png
+├── _locales/
+│   ├── en/messages.json
+│   └── id/messages.json
+├── README.id.md
+└── README.en.md
+```
+
+## Batasan yang perlu diketahui
+
+- Terutama ditujukan untuk **Google Chrome 135+** di desktop.
+- Google Translate gratis memakai endpoint publik yang tidak memiliki jaminan ketersediaan; endpoint tersebut dapat berubah, membatasi permintaan, atau memblokir akses sewaktu-waktu. MyMemory tersedia sebagai cadangan.
+- Deepgram, Groq, Gemini, Cloudflare, dan DeepL memerlukan kunci serta kuota dari akun pengguna masing-masing. Biaya dan ketentuan layanan mengikuti penyedia.
+- Akurasi subtitle bergantung pada kualitas audio tab, bahasa yang dipilih, koneksi internet, dan penyedia STT.
+- Kunci API disimpan tanpa enkripsi tambahan di penyimpanan lokal browser.
+- Folder ini tidak menyertakan rangkaian pengujian otomatis. Pengujian dilakukan secara manual di Chrome 135+.
+
+## Status lisensi
+
+Lisensi belum ditetapkan oleh pemilik proyek. Sebelum distribusi publik atau publikasi di Chrome Web Store, pemilik perlu menambahkan berkas lisensi yang diinginkan.

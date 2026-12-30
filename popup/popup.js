@@ -1,0 +1,883 @@
+// Popup pengaturan HOLO Speech Translator.
+
+const DEFAULTS = {
+   speechLang: "ja-JP",
+   targetLang: "id",
+   secondaryLang: "",
+   secondaryEnabled: false,
+   mixedLanguageEnabled: false,
+   showTranscript: true,
+   showTranslation: true,
+   outline: true,
+   fontSize: 30,
+   bgOpacity: 0.55,
+   position: "bottom",
+   tts: false,
+   ttsRate: 1,
+   playback: true,
+   sentencePauseMs: 700,
+   maxWords: 0,
+   segmentPreset: "auto",
+   showOverlay: true,
+   diarize: true,
+};
+
+const SPEECH_LANGUAGES = [
+   "en-US",
+   "en-GB",
+   "id-ID",
+   "ms-MY",
+   "ja-JP",
+   "ko-KR",
+   "zh-CN",
+   "zh-TW",
+   "es-ES",
+   "fr-FR",
+   "de-DE",
+   "it-IT",
+   "pt-BR",
+   "ru-RU",
+   "ar-SA",
+   "hi-IN",
+   "th-TH",
+   "vi-VN",
+   "tr-TR",
+   "nl-NL",
+   "pl-PL",
+   "uk-UA",
+   "sv-SE",
+   "da-DK",
+   "nb-NO",
+   "fi-FI",
+   "cs-CZ",
+   "el-GR",
+   "he-IL",
+   "hu-HU",
+   "ro-RO",
+   "sk-SK",
+   "bg-BG",
+   "hr-HR",
+   "ca-ES",
+   "fil-PH",
+   "ta-IN",
+   "te-IN",
+   "bn-IN",
+   "ur-PK",
+   "fa-IR",
+   "sr-RS",
+   "sl-SI",
+   "lt-LT",
+   "lv-LV",
+   "et-EE",
+];
+
+const TARGET_LANGUAGES = [
+   "id",
+   "en",
+   "ms",
+   "ja",
+   "ko",
+   "zh-CN",
+   "zh-TW",
+   "es",
+   "fr",
+   "de",
+   "it",
+   "pt",
+   "ru",
+   "ar",
+   "hi",
+   "th",
+   "vi",
+   "tr",
+   "nl",
+   "pl",
+   "uk",
+   "sv",
+   "da",
+   "no",
+   "fi",
+   "cs",
+   "el",
+   "he",
+   "hu",
+   "ro",
+   "sk",
+   "bg",
+   "hr",
+   "ca",
+   "fil",
+   "fa",
+   "ur",
+   "bn",
+   "ta",
+   "te",
+];
+
+const $ = (id) => document.getElementById(id);
+
+let settings = { ...DEFAULTS };
+let currentTab = null;
+let engineState = null;
+let pollTimer = null;
+let saveTimer = null;
+let pendingPatch = {};
+let pendingRestart = false;
+let uiLanguage = "en";
+
+/* ------------------------------------------------------------------ */
+/* Util                                                                */
+/* ------------------------------------------------------------------ */
+
+function fillSelect(select, codes, selected, emptyLabel = "") {
+   select.innerHTML = "";
+   for (const code of codes) {
+      const option = document.createElement("option");
+      option.value = code;
+      option.textContent = code
+         ? ExtensionI18n.languageLabel(code)
+         : emptyLabel;
+      if (code === selected) option.selected = true;
+      select.appendChild(option);
+   }
+}
+
+function toast(text, ms = 2600) {
+   const el = $("toast");
+   el.textContent = text;
+   el.hidden = false;
+   clearTimeout(toast.timer);
+   toast.timer = setTimeout(() => {
+      el.hidden = true;
+   }, ms);
+}
+
+function debounceSave(patch, restartIfRunning = false) {
+   pendingPatch = { ...pendingPatch, ...patch };
+   pendingRestart = pendingRestart || restartIfRunning;
+   clearTimeout(saveTimer);
+   saveTimer = setTimeout(async () => {
+      const payload = pendingPatch;
+      const shouldRestart = pendingRestart;
+      pendingPatch = {};
+      pendingRestart = false;
+      settings = { ...settings, ...payload };
+      try {
+         await chrome.storage.sync.set(payload);
+      } catch {}
+      if (shouldRestart && engineState) {
+         try {
+            await chrome.runtime.sendMessage({ type: "bg:restart" });
+         } catch {}
+      }
+   }, 140);
+}
+
+/* ------------------------------------------------------------------ */
+/* Status                                                              */
+/* ------------------------------------------------------------------ */
+
+function isSupportedTab(tab) {
+   return Boolean(tab && /^https?:/i.test(tab.url || ""));
+}
+
+function setChip(kind, text) {
+   $("statusDot").className = "status-dot " + (kind || "idle");
+   $("statusText").textContent = text;
+}
+
+function renderEngineState() {
+   const state = engineState;
+
+   if (!state) {
+      setChip("", uiText("readyStatus"));
+      $("statusSub").textContent = isSupportedTab(currentTab)
+         ? uiText("ready")
+         : uiText("unsupportedTab");
+      $("ctaLabel").textContent = uiText("start");
+      $("ctaIcon").textContent = "▶";
+      $("btnToggle").classList.remove("running");
+      return;
+   }
+
+   const kind = state.statusKind || "rec";
+   const chipLabel = kind === "rec" ? uiText("activeStatus") : kind === "err" ? uiText("issueStatus") : kind === "warn" ? uiText("warningStatus") : uiText("readyStatus");
+   setChip(kind, chipLabel);
+   $("statusSub").textContent = state.statusSub || state.statusTitle || "";
+   $("statusSub").classList.toggle("err", kind === "err");
+
+   if (state.active) {
+      $("ctaLabel").textContent = uiText("stop");
+      $("btnToggle").classList.add("running");
+   } else {
+      $("ctaLabel").textContent = uiText("restart");
+      $("btnToggle").classList.remove("running");
+   }
+}
+
+async function refreshStatus() {
+   let state = null;
+   try {
+      const res = await chrome.runtime.sendMessage({ type: "engine:status" });
+      if (res?.ok) state = res.state;
+   } catch {
+      state = null;
+   }
+   engineState = state;
+   renderEngineState();
+}
+
+/* ------------------------------------------------------------------ */
+/* Aksi                                                               */
+/* ------------------------------------------------------------------ */
+
+async function openSidePanel() {
+   if (!isSupportedTab(currentTab)) {
+      toast(uiText("openVideoFirst"));
+      return false;
+   }
+   if (!chrome.sidePanel?.open) {
+      toast(uiText("panelNeedsChrome"));
+      return false;
+   }
+
+   const btn = $("btnPanel");
+   btn.disabled = true;
+   const tabId = currentTab?.id;
+
+   // 1) Mulai mendengarkan dulu (fire-and-forget). Background membuka window
+   //    engine dalam mode panel-samping (di-minimize), tanpa merebut fokus.
+   if (tabId != null) {
+      chrome.runtime.sendMessage({ type: "bg:start", tabId, panelOnly: true }).catch(() => {});
+   }
+
+   // 2) Buka panel samping dari popup (user gesture valid).
+   try {
+      if (tabId != null) {
+         await chrome.sidePanel.open({ tabId });
+      } else {
+         const win = await chrome.windows.getCurrent();
+         await chrome.sidePanel.open({ windowId: win.id });
+      }
+   } catch (err) {
+      toast(uiText("panelOpenFailed") + (err.message || err));
+      btn.disabled = false;
+      return false;
+   }
+
+   try { window.close(); } catch {}
+   btn.disabled = false;
+   return true;
+}
+
+async function startEngine() {
+   if (!isSupportedTab(currentTab)) {
+      toast(uiText("openVideoFirst"));
+      return;
+   }
+   const btn = $("btnToggle");
+   btn.disabled = true;
+   try {
+      const res = await chrome.runtime.sendMessage({ type: "bg:start", tabId: currentTab.id });
+      if (!res?.ok) throw new Error(res?.error || uiText("startFailed"));
+      await new Promise((resolve) => setTimeout(resolve, 350));
+      await refreshStatus();
+   } catch (err) {
+      toast(err.message || uiText("startFailed"));
+   } finally {
+      btn.disabled = false;
+   }
+}
+
+async function stopEngine() {
+   const btn = $("btnToggle");
+   btn.disabled = true;
+   try {
+      await chrome.runtime.sendMessage({ type: "bg:stop" });
+      engineState = null;
+      renderEngineState();
+   } catch {
+      toast(uiText("stopFailed"));
+   }
+   btn.disabled = false;
+}
+
+async function onToggle() {
+   if (engineState) {
+      if (engineState.active) await stopEngine();
+      else {
+         // Sesi ada tetapi mesin berhenti (mis. error) — mulai ulang.
+         await stopEngine();
+         await startEngine();
+      }
+   } else {
+      await startEngine();
+   }
+}
+
+/* ------------------------------------------------------------------ */
+/* Mesin terjemahan (kunci API opsional)                               */
+/* ------------------------------------------------------------------ */
+
+const ENGINE_BOXES = {
+   gemini: "boxGemini",
+   groq: "boxGroq",
+   cloudflare: "boxCloudflare",
+   deepl: "boxDeepl",
+   deepgram: "boxDeepgram",
+   groq_whisper: "boxGroqWhisper",
+};
+
+let aiKeys = {};
+let aiModels = {};
+
+function engineSelects() {
+   return [$("engineHome"), $("engineAi")].filter(Boolean);
+}
+
+function sttSelects() {
+   return [$("sttEngineHome"), $("sttEngineAi")].filter(Boolean);
+}
+
+// Nilai pilihan disinkronkan ke kedua dropdown (Home & AI), jadi keduanya
+// selalu mewakili mesin yang benar-benar dipakai.
+function currentEngine() {
+   return ($("engineAi") && $("engineAi").value) || ($("engineHome") && $("engineHome").value) || "auto";
+}
+
+function currentSttEngine() {
+   return ($("sttEngineAi") && $("sttEngineAi").value) || ($("sttEngineHome") && $("sttEngineHome").value) || "chrome";
+}
+
+// Kedua dropdown (Home & AI) selalu diisi nilai yang sama.
+function setEngine(value) {
+   for (const el of engineSelects()) el.value = value;
+}
+
+function setSttEngine(value) {
+   for (const el of sttSelects()) el.value = value;
+}
+
+// Kotak kunci yang tampil mengikuti pilihan di halaman AI (untuk kelola/isi kunci).
+function syncEngineBoxes() {
+   const aiEng = $("engineAi");
+   const aiStt = $("sttEngineAi");
+   const engine = aiEng ? aiEng.value : "auto";
+   const stt = aiStt ? aiStt.value : "chrome";
+
+   for (const [name, boxId] of Object.entries(ENGINE_BOXES)) {
+      if (["gemini", "groq", "cloudflare", "deepl"].includes(name)) {
+         $(boxId).hidden = name !== engine;
+      } else if (["deepgram", "groq_whisper"].includes(name)) {
+         $(boxId).hidden = name !== stt;
+      }
+   }
+}
+
+function fillEngineFields() {
+   $("keyGemini").value = aiKeys.gemini || "";
+   $("keyGroq").value = aiKeys.groq || "";
+   $("cfAccount").value = aiKeys.cloudflareAccount || "";
+   $("cfToken").value = aiKeys.cloudflareToken || "";
+   $("keyDeepl").value = aiKeys.deepl || "";
+   
+   $("keyDeepgram").value = aiKeys.deepgram || "";
+   $("keyGroqWhisper").value = aiKeys.groq_whisper || "";
+}
+
+async function saveTranslationKeys() {
+   const engine = currentEngine();
+   const keys = { ...aiKeys };
+   const models = { ...aiModels };
+
+   if (engine === "gemini") {
+      keys.gemini = $("keyGemini").value.trim();
+   } else if (engine === "groq") {
+      keys.groq = $("keyGroq").value.trim();
+   } else if (engine === "cloudflare") {
+      keys.cloudflareAccount = $("cfAccount").value.trim();
+      keys.cloudflareToken = $("cfToken").value.trim();
+   } else if (engine === "deepl") {
+      keys.deepl = $("keyDeepl").value.trim();
+   }
+
+   aiKeys = keys;
+   aiModels = models;
+   try {
+      await chrome.storage.local.set({ aiKeys, aiModels });
+      await chrome.storage.sync.set({ engine });
+   } catch {}
+   return engine;
+}
+
+async function saveSttKeys() {
+   const stt = currentSttEngine();
+   const keys = { ...aiKeys };
+
+   keys.deepgram = $("keyDeepgram").value.trim();
+   keys.groq_whisper = $("keyGroqWhisper").value.trim();
+
+   aiKeys = keys;
+   try {
+      await chrome.storage.local.set({ aiKeys });
+      await chrome.storage.sync.set({ sttEngine: stt });
+      // Halaman engine mendengarkan perubahan storage dan memuat ulang STT.
+   } catch {}
+   return stt;
+}
+
+async function refreshEngineStatus(message, kind = "") {
+   const el = $("engineStatus");
+   if (message) {
+      el.className = "mini " + kind;
+      el.textContent = message;
+      return;
+   }
+
+   const engine = currentEngine();
+   if (engine === "auto") {
+      el.className = "mini";
+      el.textContent = uiText("engineNoKey");
+      return;
+   }
+
+   let info = null;
+   try {
+      const res = await chrome.runtime.sendMessage({ type: "bg:engineInfo" });
+      if (res?.ok) info = res;
+   } catch {}
+
+   const item = info?.engines?.find((entry) => entry.name === engine);
+   if (!item) {
+      el.className = "mini";
+      el.textContent = uiText("keyStatus");
+      return;
+   }
+   if (!item.ready) {
+      el.className = "mini err";
+      el.textContent = uiText("engineIncomplete");
+      return;
+   }
+   if (item.cooldownUntil > Date.now()) {
+      el.className = "mini err";
+      el.textContent =
+         uiText("engineLimited") + (item.lastError ? " " + item.lastError : "");
+      return;
+   }
+   el.className = "mini ok";
+   el.textContent = uiText("engineReady");
+}
+
+async function loadEngineConfig() {
+   let engine = "auto";
+   try {
+      const sync = await chrome.storage.sync.get({ engine: "auto" });
+      engine = sync.engine || "auto";
+   } catch {}
+   let stt = "chrome";
+   try {
+      const sync = await chrome.storage.sync.get({ sttEngine: "chrome" });
+      stt = sync.sttEngine || "chrome";
+   } catch {}
+   try {
+      const local = await chrome.storage.local.get({ aiKeys: {}, aiModels: {} });
+      aiKeys = local.aiKeys && typeof local.aiKeys === "object" ? local.aiKeys : {};
+      aiModels = local.aiModels && typeof local.aiModels === "object" ? local.aiModels : {};
+   } catch {}
+   setEngine(engine);
+   setSttEngine(stt);
+   fillEngineFields();
+   syncEngineBoxes();
+   await refreshEngineStatus();
+}
+
+function initEngineUI() {
+   // ---- Dropdown Home & AI disinkronkan; keduanya menyimpan pilihan aktif ----
+   const engHome = $("engineHome");
+   if (engHome) {
+      engHome.addEventListener("change", async () => {
+         setEngine(engHome.value);
+         syncEngineBoxes();
+         try {
+            await chrome.storage.sync.set({ engine: engHome.value });
+         } catch {}
+         await refreshEngineStatus();
+      });
+   }
+
+   const sttHome = $("sttEngineHome");
+   if (sttHome) {
+      sttHome.addEventListener("change", async () => {
+         setSttEngine(sttHome.value);
+         syncEngineBoxes();
+         try {
+            await chrome.storage.sync.set({ sttEngine: sttHome.value });
+         } catch {}
+      });
+   }
+
+   const engAi = $("engineAi");
+   if (engAi) {
+      engAi.addEventListener("change", async () => {
+         setEngine(engAi.value);
+         syncEngineBoxes();
+         try {
+            await chrome.storage.sync.set({ engine: engAi.value });
+         } catch {}
+         await refreshEngineStatus();
+      });
+   }
+
+   const sttAi = $("sttEngineAi");
+   if (sttAi) {
+      sttAi.addEventListener("change", async () => {
+         setSttEngine(sttAi.value);
+         syncEngineBoxes();
+         try {
+            await chrome.storage.sync.set({ sttEngine: sttAi.value });
+         } catch {}
+      });
+   }
+
+$("btnSaveKey").addEventListener("click", async () => {
+      const engine = await saveTranslationKeys();
+      if (engine === "auto") {
+         toast(uiText("googleNoKey"));
+         return;
+      }
+      toast(uiText("keySaved"));
+      await refreshEngineStatus(uiText("keySaved"), "ok");
+   });
+
+   $("btnSaveSttKey").addEventListener("click", async () => {
+      await saveSttKeys();
+      toast(uiText("sttKeySaved"));
+      await refreshEngineStatus(uiText("sttKeySaved"), "ok");
+   });
+
+   // ----- Icon hapus kunci (small ✕) -----
+   const makeClearKey = (inputId, buttonSuffix, storageKeys) => {
+      const btn = $("btnClear" + buttonSuffix);
+      if (!btn) return;
+      btn.addEventListener("click", async () => {
+         const input = $(inputId);
+         if (input) input.value = "";
+         try {
+            const keys = { ...(aiKeys || {}) };
+            for (const k of storageKeys) delete keys[k];
+            aiKeys = keys;
+            await chrome.storage.local.set({ aiKeys });
+            void refreshEngineStatus();
+            toast("✕");
+         } catch {}
+      });
+   };
+
+   makeClearKey("keyGemini", "Gemini", ["gemini"]);
+   makeClearKey("keyGroq", "Groq", ["groq"]);
+   makeClearKey("keyDeepl", "Deepl", ["deepl"]);
+   makeClearKey("keyDeepgram", "Deepgram", ["deepgram"]);
+   makeClearKey("keyGroqWhisper", "GroqWhisper", ["groq_whisper"]);
+   // Cloudflare: hapus keduanya (Account ID + Token)
+   {
+      const btn = $("btnClearCloudflare");
+      if (btn) {
+         btn.addEventListener("click", async () => {
+            $("cfAccount").value = "";
+            $("cfToken").value = "";
+            const keys = { ...(aiKeys || {}) };
+            delete keys.cloudflareAccount;
+            delete keys.cloudflareToken;
+            aiKeys = keys;
+            await chrome.storage.local.set({ aiKeys });
+            void refreshEngineStatus();
+            toast("✕");
+         });
+      }
+   }
+
+   $("btnTestStt").addEventListener("click", async () => {
+      const provider = currentSttEngine();
+      const key =
+         provider === "deepgram"
+            ? $("keyDeepgram").value.trim()
+            : provider === "groq_whisper"
+              ? $("keyGroqWhisper").value.trim()
+              : "";
+
+      const btn = $("btnTestStt");
+      btn.disabled = true;
+      const label =
+         provider === "deepgram"
+            ? uiText("sttDeepgram")
+            : provider === "groq_whisper"
+              ? uiText("sttGroqWhisper")
+              : uiText("sttChrome");
+      await refreshEngineStatus(uiText("testingStt") + " " + label + "…");
+      try {
+         const res = await chrome.runtime.sendMessage({ type: "bg:testStt", provider, key });
+         if (!res?.ok) throw new Error(res?.error || "gagal");
+         await refreshEngineStatus(uiText("sttReady") + " " + label + ": " + (res.text || "OK"), "ok");
+      } catch (err) {
+         await refreshEngineStatus(uiText("sttFailed") + " " + label + ": " + (err.message || err), "err");
+      } finally {
+         btn.disabled = false;
+      }
+   });
+
+   $("btnTestEngine").addEventListener("click", async () => {
+      const engine = currentEngine();
+      if (engine === "auto") {
+         await refreshEngineStatus(uiText("selectEngine"), "err");
+         return;
+      }
+      const btn = $("btnTestEngine");
+      const label = (engineSelects()[0]?.selectedOptions[0]?.textContent) || engine;
+      btn.disabled = true;
+      await refreshEngineStatus(uiText("testing") + " " + label + "…");
+      try {
+         const res = await chrome.runtime.sendMessage({
+            type: "bg:testEngine",
+            engine,
+            keys: aiKeys,
+         });
+         if (!res?.ok) throw new Error(res?.error || "gagal");
+         await refreshEngineStatus(uiText("testResult") + " (" + label + "): “" + (res.text || "OK") + "”", "ok");
+         toast(uiText("testSuccess"));
+      } catch (err) {
+         await refreshEngineStatus(uiText("testFailed") + " " + (err.message || err), "err");
+      } finally {
+         btn.disabled = false;
+      }
+   });
+}
+
+/* ------------------------------------------------------------------ */
+/* Inisialisasi                                                        */
+/* ------------------------------------------------------------------ */
+
+function refreshLanguageSelects() {
+   fillSelect($("speechLang"), SPEECH_LANGUAGES, settings.speechLang);
+   fillSelect($("targetLang"), TARGET_LANGUAGES, settings.targetLang);
+
+   const secondary = $("secondaryLang");
+   if (secondary) {
+      fillSelect(
+         secondary,
+         ["", ...TARGET_LANGUAGES],
+         settings.secondaryLang || "",
+         uiText("secondOff")
+      );
+   }
+}
+
+function applySettingsToUI() {
+   refreshLanguageSelects();
+
+   $("showTranscript").checked = settings.showTranscript !== false;
+   $("showTranslation").checked = settings.showTranslation !== false;
+   $("outline").checked = settings.outline !== false;
+   $("tts").checked = Boolean(settings.tts);
+   $("showOverlay").checked = settings.showOverlay !== false;
+
+   $("fontSize").value = settings.fontSize;
+   $("fontSizeValue").textContent = settings.fontSize + " px";
+   $("bgOpacity").value = settings.bgOpacity;
+   $("bgOpacityValue").textContent = Math.round(settings.bgOpacity * 100) + "%";
+   $("sentencePause").value = settings.sentencePauseMs;
+   $("sentencePauseValue").textContent = settings.sentencePauseMs + " ms";
+   $("maxWords").value = String(settings.maxWords);
+   $("segmentPreset").value = settings.segmentPreset || "auto";
+
+   const diarizeEl = $("chkDiarize");
+   if (diarizeEl) diarizeEl.checked = settings.diarize !== false;
+
+   for (const button of document.querySelectorAll("#positionSeg button")) {
+      button.classList.toggle("active", button.dataset.pos === settings.position);
+   }
+
+   $("secondaryEnabled").checked = Boolean(settings.secondaryEnabled);
+   $("mixedLanguageEnabled").checked = Boolean(settings.mixedLanguageEnabled);
+   $("secondaryLang").disabled = !settings.secondaryEnabled;
+}
+
+async function init() {
+   await ExtensionI18n.load();
+   uiLanguage = ExtensionI18n.lang;
+
+   try {
+      settings = { ...DEFAULTS, ...(await chrome.storage.sync.get(DEFAULTS)) };
+   } catch {}
+
+   applySettingsToUI();
+   initEngineUI();
+
+   $("chkDiarize")?.addEventListener("change", () => {
+      settings.diarize = $("chkDiarize").checked;
+      debounceSave({ diarize: settings.diarize }, true);
+   });
+
+   try {
+      const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
+      currentTab = tabs[0] || null;
+   } catch {
+      currentTab = null;
+   }
+
+   applyUiLanguage(uiLanguage);
+
+   $("btnToggle").addEventListener("click", onToggle);
+   $("btnPanel").addEventListener("click", () => {
+      void openSidePanel();
+   });
+
+   $("speechLang").addEventListener("change", () => {
+      settings.speechLang = $("speechLang").value;
+      debounceSave({ speechLang: settings.speechLang }, true);
+   });
+
+   $("targetLang").addEventListener("change", () => {
+      settings.targetLang = $("targetLang").value;
+      debounceSave({ targetLang: settings.targetLang }, true);
+   });
+
+   $("secondaryLang").addEventListener("change", () => {
+      settings.secondaryLang = $("secondaryLang").value;
+      debounceSave({ secondaryLang: settings.secondaryLang });
+   });
+
+   $("secondaryEnabled").addEventListener("change", () => {
+      settings.secondaryEnabled = $("secondaryEnabled").checked;
+      $("secondaryLang").disabled = !settings.secondaryEnabled;
+      if (!settings.secondaryEnabled) settings.secondaryLang = "";
+      debounceSave({
+         secondaryEnabled: settings.secondaryEnabled,
+         secondaryLang: settings.secondaryLang,
+      });
+   });
+
+   $("mixedLanguageEnabled").addEventListener("change", () => {
+      settings.mixedLanguageEnabled = $("mixedLanguageEnabled").checked;
+      debounceSave({ mixedLanguageEnabled: settings.mixedLanguageEnabled });
+   });
+
+   for (const [id, key] of [
+      ["showTranscript", "showTranscript"],
+      ["showTranslation", "showTranslation"],
+      ["outline", "outline"],
+      ["tts", "tts"],
+   ]) {
+      $(id).addEventListener("change", () => {
+         settings[key] = $(id).checked;
+         debounceSave({ [key]: settings[key] });
+      });
+   }
+
+   $("fontSize").addEventListener("input", () => {
+      const value = Number($("fontSize").value);
+      $("fontSizeValue").textContent = value + " px";
+      settings.fontSize = value;
+      debounceSave({ fontSize: value });
+   });
+
+   $("bgOpacity").addEventListener("input", () => {
+      const value = Number($("bgOpacity").value);
+      $("bgOpacityValue").textContent = Math.round(value * 100) + "%";
+      settings.bgOpacity = value;
+      debounceSave({ bgOpacity: value });
+   });
+
+   $("sentencePause").addEventListener("input", () => {
+      const value = Number($("sentencePause").value);
+      $("sentencePauseValue").textContent = value + " ms";
+      settings.sentencePauseMs = value;
+      debounceSave({ sentencePauseMs: value });
+   });
+
+   $("maxWords").addEventListener("change", () => {
+      const value = Number($("maxWords").value);
+      settings.maxWords = value;
+      debounceSave({ maxWords: value });
+   });
+
+   $("positionSeg").addEventListener("click", async (event) => {
+      const button = event.target.closest("button[data-pos]");
+      if (!button) return;
+      const pos = button.dataset.pos;
+      settings.position = pos;
+      for (const item of document.querySelectorAll("#positionSeg button")) {
+         item.classList.toggle("active", item === button);
+      }
+      // Geser manual di overlay direset saat memilih posisi tetap.
+      try {
+         await chrome.storage.local.remove("stPos");
+      } catch {}
+      debounceSave({ position: pos });
+   });
+
+   $("btnResetPos").addEventListener("click", async () => {
+      try {
+         await chrome.storage.local.remove("stPos");
+      } catch {}
+      toast(uiText("positionReset"));
+   });
+
+   $("showOverlay").addEventListener("change", async () => {
+      settings.showOverlay = $("showOverlay").checked;
+      debounceSave({ showOverlay: settings.showOverlay });
+      if (currentTab?.id != null) {
+         try {
+            await chrome.tabs.sendMessage(currentTab.id, {
+               type: settings.showOverlay ? "st:show" : "st:hide",
+            });
+         } catch {}
+      }
+   });
+
+   $("btnHelp").addEventListener("click", async () => {
+      try {
+         await chrome.tabs.create({ url: chrome.runtime.getURL("help/help.html") });
+      } catch {}
+   });
+
+   window.PopupShell?.setup();
+   await loadEngineConfig();
+   await refreshStatus();
+   pollTimer = setInterval(refreshStatus, 900);
+}
+
+window.addEventListener("unload", () => clearInterval(pollTimer));
+
+function uiText(key) {
+   return ExtensionI18n.t(key);
+}
+
+function applyUiLanguage(lang) {
+   const next = ExtensionI18n.setLang(lang);
+   uiLanguage = next;
+   window.uiLanguage = next;
+
+   document.documentElement.lang = next;
+   document.title = uiText("documentTitle");
+   ExtensionI18n.applyToElements(document);
+
+   const languageSelect = $("uiLanguage");
+   if (languageSelect) languageSelect.value = next;
+
+   refreshLanguageSelects();
+   renderEngineState();
+
+   const helpButton = $("btnHelp");
+   if (helpButton) helpButton.setAttribute("aria-label", uiText("help"));
+
+   try { syncEngineBoxes(); } catch {}
+   try { refreshEngineStatus(); } catch {}
+}
+
+chrome.storage.onChanged.addListener((changes, area) => {
+   if (area !== "local" || !changes.uiLanguage) return;
+   const next = ExtensionI18n.normalize(changes.uiLanguage.newValue);
+   if (next !== uiLanguage) applyUiLanguage(next);
+});
+
+init();

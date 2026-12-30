@@ -1,0 +1,14 @@
+{
+   "extName": {
+      "message": "HOLO Speech Translator",
+      "description": "Extension name"
+   },
+   "extDescription": {
+      "message": "Real-time translated subtitles over videos and livestreams, with audio captured directly from the tab.",
+      "description": "Extension description"
+   },
+   "cmdToggle": {
+      "message": "Start / stop listening",
+      "description": "Keyboard shortcut to start or stop"
+   }
+}

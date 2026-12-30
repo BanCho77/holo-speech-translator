@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en" data-i18n-document-title="documentTitle">
+<head>
+   <meta charset="utf-8" />
+   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+   <title>HOLO Speech Translator</title>
+   <link rel="stylesheet" href="panel.css" />
+</head>
+<body>
+   <header class="bar">
+      <div class="brand">
+         <img class="logo" src="../icons/icon-128.png" alt="" width="32" height="32" />
+         <div class="brand-text">
+            <strong data-i18n="appName">HOLO Speech Translator</strong>
+            <span id="statusText" data-i18n="waiting">Waiting for session…</span>
+         </div>
+      </div>
+      <div class="bar-right">
+         <button type="button" id="btnPlayToggle" class="play-toggle" data-i18n="start">Start listening</button>
+         <span class="dot idle" id="statusDot"></span>
+      </div>
+   </header>
+
+   <div id="sttBanner" class="stt-banner" hidden>
+      <strong id="sttBannerTitle">STT</strong>
+      <span id="sttBannerText"></span>
+   </div>
+
+   <main class="list" id="list">
+      <div class="empty" id="empty">
+         <div class="empty-icon">▤</div>
+         <p data-i18n="noSubtitle">No subtitles yet.</p>
+         <span data-i18n="openPopupHint">Open the extension popup in the video tab, then press Start listening.</span>
+      </div>
+   </main>
+
+   <footer class="foot">
+      <div class="foot-main">
+         <button type="button" id="btnCopy" data-i18n="copyAll">Copy all</button>
+         <button type="button" id="btnClear" data-i18n="clearHistory">Clear history</button>
+      </div>
+      <div class="foot-options">
+         <label class="toggle-label" data-i18n-title="finalSentenceTip" title="Continue into the same sentence instead of starting a fresh block">
+            <input type="checkbox" id="checkFinalSentence" />
+            <span data-i18n="finalSentence">Final sentence</span>
+         </label>
+         <button type="button" id="btnSplit" data-i18n="splitText" class="btn-split">Split text</button>
+      </div>
+   </footer>
+
+   <script src="../i18n/common.js"></script>
+   <script src="../i18n/en/common.js"></script>
+   <script src="../i18n/id/common.js"></script>
+   <script src="panel.js"></script>
+</body>
+</html>

@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en" data-i18n-document-title="helpDocumentTitle">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>HOLO Speech Translator — How to Use</title>
+  <link rel="stylesheet" href="help.css" />
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand">
+      <img class="brand-icon" src="../icons/icon-128.png" alt="" width="44" height="44" />
+      <div>
+        <strong data-i18n="appName">HOLO Speech Translator</strong>
+        <span data-i18n="helpBrandSubtitle">Live subtitle extension</span>
+      </div>
+    </div>
+    <nav>
+      <a href="#start" data-i18n="helpNavStart">Getting started</a>
+      <a href="#capture" data-i18n="helpNavCapture">Audio capture</a>
+      <a href="#languages" data-i18n="helpNavLanguages">Languages</a>
+      <a href="#split" data-i18n="helpNavSplit">Split subtitles</a>
+      <a href="#panel" data-i18n="helpNavPanel">Side panel</a>
+      <a href="#overlay" data-i18n="helpNavOverlay">Overlay</a>
+      <a href="#ai" data-i18n="helpNavAi">AI engines</a>
+      <a href="#stop" data-i18n="helpNavStop">Stopping</a>
+      <a href="#troubleshooting" data-i18n="helpNavTroubleshooting">Troubleshooting</a>
+      <a href="#privacy" data-i18n="helpNavPrivacy">Privacy</a>
+    </nav>
+  </aside>
+
+  <main>
+    <header class="hero">
+      <p class="eyebrow" data-i18n="helpEyebrow">HELP &amp; DOCUMENTATION</p>
+      <h1 data-i18n="helpTitle">Translate live speech inside Chrome</h1>
+      <p data-i18n="helpIntro">Capture tab audio, recognize speech, split sentences, and translate it into subtitle text.</p>
+    </header>
+
+    <section id="start">
+      <h2 data-i18n="helpStartTitle">Getting started</h2>
+      <ol class="steps">
+        <li data-i18n-html="helpStart1"><b>Open a video or live stream.</b> The tab must play real audio.</li>
+        <li data-i18n-html="helpStart2"><b>Open the extension popup.</b> Pin the extension icon to the Chrome toolbar if needed.</li>
+        <li data-i18n-html="helpStart3"><b>Select the spoken language and target language.</b></li>
+        <li data-i18n-html="helpStart4"><b>Press Start listening.</b> A small Engine window may open for audio recognition.</li>
+      </ol>
+      <div class="notice" data-i18n="helpNoticeChrome">Requires Google Chrome 135 or newer for tab-track Speech Recognition.</div>
+    </section>
+
+    <section id="capture">
+      <h2 data-i18n="helpCaptureTitle">Audio capture</h2>
+      <p data-i18n="helpCaptureText">The extension captures audio directly from the browser tab. It does not require a physical microphone for normal live-stream use.</p>
+      <ul>
+        <li data-i18n="helpCapture1">The video tab must be audible; do not fully mute the tab.</li>
+        <li data-i18n="helpCapture2">If Chrome holds tab playback, click the Engine window once.</li>
+        <li data-i18n="helpCapture3">Keep the video page open while listening.</li>
+        <li data-i18n="helpCapture4">Switching to another tab does not necessarily stop recognition, but closing or navigating the video tab can end capture.</li>
+      </ul>
+    </section>
+
+    <section id="languages">
+      <h2 data-i18n="helpLanguagesTitle">Languages</h2>
+      <div class="cards">
+        <article><h3 data-i18n="helpSpokenTitle">Spoken language</h3><p data-i18n="helpSpokenText">Select the language being spoken in the stream.</p></article>
+        <article><h3 data-i18n="helpPrimaryTitle">Primary translation</h3><p data-i18n="helpPrimaryText">Shown in the main subtitle line and side panel.</p></article>
+        <article><h3 data-i18n="helpSecondTitle">Second language</h3><p data-i18n="helpSecondText">Optional output shown in a distinct lighter color.</p></article>
+        <article><h3 data-i18n="helpMixedTitle">Mixed language</h3><p data-i18n="helpMixedText">Helps handle Latin words or English phrases inside Japanese, Korean, or Chinese speech.</p></article>
+      </div>
+    </section>
+
+    <section id="split">
+      <h2 data-i18n="helpSplitTitle">Splitting subtitles</h2>
+      <p data-i18n="helpSplitText">The engine creates subtitle segments using four methods:</p>
+      <ol>
+        <li data-i18n-html="helpSplit1"><b>Punctuation:</b> periods, commas, question marks, Japanese or Chinese punctuation.</li>
+        <li data-i18n-html="helpSplit2"><b>Pause:</b> a configured delay after speech activity stops.</li>
+        <li data-i18n-html="helpSplit3"><b>Word limit:</b> automatic split after a selected number of words.</li>
+        <li data-i18n-html="helpSplit4"><b>Manual split:</b> press <b>Split text</b> to translate the current buffer immediately.</li>
+      </ol>
+      <div class="notice" data-i18n="helpSplitNotice">Manual split does not stop speech recognition. A new segment begins immediately after the current text is sent.</div>
+    </section>
+
+    <section id="panel">
+      <h2 data-i18n="helpPanelTitle">Side panel</h2>
+      <p data-i18n="helpPanelText">The side panel stores live subtitle history even if the overlay is hidden.</p>
+      <ul>
+        <li data-i18n="helpPanel1">Newest entries appear first.</li>
+        <li data-i18n="helpPanel2">Copy All copies original text and translations.</li>
+        <li data-i18n="helpPanel3">Clear History removes subtitle entries without changing session settings.</li>
+        <li data-i18n="helpPanel4">Split Text sends the current recognition buffer for translation.</li>
+        <li data-i18n="helpPanel5">Panel Only mode hides the overlay and keeps the side panel visible.</li>
+      </ul>
+    </section>
+
+    <section id="overlay">
+      <h2 data-i18n="helpOverlayTitle">Overlay</h2>
+      <p data-i18n="helpOverlayText">The overlay appears over the video page and can be moved or resized.</p>
+      <ul>
+        <li data-i18n-html="helpOverlay1">Turn off <b>Show entire overlay</b> to hide both original text and translations.</li>
+        <li data-i18n-html="helpOverlay2"><b>Show transcript</b> controls only the original-text line.</li>
+        <li data-i18n-html="helpOverlay3"><b>Show translation</b> controls only the translation line.</li>
+        <li data-i18n="helpOverlay4">Overlay settings do not stop recognition or close the side panel.</li>
+      </ul>
+    </section>
+
+    <section id="ai">
+      <h2 data-i18n="helpAiTitle">How AI Works</h2>
+
+      <p class="ai-intro" data-i18n="helpAiPipeline">Pipeline: tab audio → speech recognition (STT) → original text → translation → subtitles.</p>
+
+      <!-- Speech-to-Text Providers -->
+      <div class="ai-subtitle" data-i18n-html="helpAiSttTitle"><b>👂 Speech-to-Text (STT)</b> — converts tab audio into text</div>
+      <ul>
+        <li data-i18n-html="helpAiSttChrome"><b>Chrome Web Speech</b> — built into Chrome, no API key needed.</li>
+        <li data-i18n-html="helpAiSttDeepgram"><b>Deepgram</b> — real-time WebSocket streaming. Requires a Deepgram API key (Free Tier $200). Supports speaker diarization.</li>
+        <li data-i18n-html="helpAiSttGroq"><b>Groq Whisper</b> — REST API that sends 5-second audio chunks to Groq. Requires a Groq API key.</li>
+        <li data-i18n-html="helpAiDiarize">When <b>Separate speakers (diarization)</b> is enabled, the side panel labels <b>Speaker 1</b>, <b>Speaker 2</b>, <b>Speaker 3</b> with different colors.</li>
+      </ul>
+
+      <!-- Translation Engines -->
+      <div class="ai-subtitle" data-i18n-html="helpAiTranslateTitle"><b>🌐 Translation engine</b> — translates the recognized text into the target language</div>
+      <ul>
+        <li data-i18n="helpAiAuto">Google Translate (free, no key, fastest).</li>
+        <li data-i18n="helpAiGemini">Gemini (AI), needs API key.</li>
+        <li data-i18n="helpAiGroq">Groq (AI), needs API key.</li>
+        <li data-i18n="helpAiCloudflare">Cloudflare AI (cheap, needs API key).</li>
+        <li data-i18n="helpAiDeepl">DeepL (professional translation, needs API key).</li>
+      </ul>
+
+      <!-- API keys -->
+      <div class="ai-subtitle" data-i18n-html="helpAiKeysTitle"><b>🔑 API keys</b> — needed only for AI STT and AI translation engines</div>
+      <ul>
+        <li data-i18n-html="helpAiKeys1">Keys are stored in <code>chrome.storage.local</code> — only on this device.</li>
+        <li data-i18n="helpAiKeys2">Click the ✕ icon next to a key field to delete the key.</li>
+        <li data-i18n="helpAiKeys3">Manage all keys on the AI page in the popup.</li>
+      </ul>
+    </section>
+
+    <section id="stop">
+      <h2 data-i18n="helpStopTitle">Stopping</h2>
+      <p data-i18n-html="helpStopText">Press <b>Stop</b> in the popup or Engine window to end recognition.</p>
+      <ul>
+        <li data-i18n="helpStop1">Audio capture is released.</li>
+        <li data-i18n="helpStop2">The Engine window closes.</li>
+        <li data-i18n="helpStop3">The video-page overlay is hidden.</li>
+        <li data-i18n="helpStop4">The side panel remains open and keeps its subtitle history.</li>
+      </ul>
+      <div class="shortcut" data-i18n-html="helpShortcut">Keyboard shortcut: <kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>1</kbd></div>
+    </section>
+
+    <section id="troubleshooting">
+      <h2 data-i18n="helpTroubleTitle">Troubleshooting</h2>
+      <details open><summary data-i18n="helpTrouble1Q">Nothing happens after Start</summary><p data-i18n="helpTrouble1A">Reload the video page, reload the extension, and start again from the active video tab.</p></details>
+      <details><summary data-i18n="helpTrouble2Q">Subtitle text is too slow</summary><p data-i18n="helpTrouble2A">Reduce pause time, enable a word limit, or use Split Text for long sentences.</p></details>
+      <details><summary data-i18n="helpTrouble3Q">No subtitle appears</summary><p data-i18n="helpTrouble3A">Check tab audio, spoken-language selection, network access, and Chrome speech-recognition availability.</p></details>
+      <details><summary data-i18n="helpTrouble4Q">Japanese/Korean/Chinese is unstable</summary><p data-i18n="helpTrouble4A">Select the exact spoken language and use the CJK/Korean preset.</p></details>
+      <details><summary data-i18n="helpTrouble5Q">Tab audio stops</summary><p data-i18n="helpTrouble5A">Chrome may hold playback during capture. Click the Engine window once or unmute/replay the tab.</p></details>
+    </section>
+
+    <section id="privacy">
+      <h2 data-i18n="helpPrivacyTitle">Privacy</h2>
+      <p data-i18n="helpPrivacyText">With Chrome Web Speech, audio is processed by Chrome speech services. If you choose Deepgram or Groq Whisper, tab audio is sent directly to that provider. Recognized text is sent to Google Translate or the translation provider you select. API keys are stored only in this browser's local storage on this device.</p>
+    </section>
+
+    <footer data-i18n="helpFooter">HOLO Speech Translator — Local documentation</footer>
+  </main>
+
+  <script src="../i18n/common.js"></script>
+  <script src="../i18n/en/common.js"></script>
+  <script src="../i18n/id/common.js"></script>
+  <script src="help.js"></script>
+</body>
+</html>

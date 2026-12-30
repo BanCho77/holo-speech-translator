@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en" data-i18n-document-title="engineDocumentTitle">
+<head>
+   <meta charset="utf-8" />
+   <title>HOLO Speech Translator — Engine</title>
+   <link rel="stylesheet" href="listener.css" />
+</head>
+<body>
+   <main class="engine">
+      <header class="engine-head">
+         <span id="dot" class="dot"></span>
+         <div class="engine-head-text">
+            <h1 id="statusTitle" data-i18n="preparing">Preparing…</h1>
+            <p id="statusSub" data-i18n="gettingAudio">Getting tab audio…</p>
+         </div>
+      </header>
+
+      <section class="live">
+         <p id="src" class="live-src">—</p>
+         <p id="dst" class="live-dst">—</p>
+      </section>
+
+      <footer class="engine-foot">
+         <div class="meta">
+            <span id="langPair">—</span>
+            <span id="clock" class="clock">00:00</span>
+         </div>
+         <div class="actions">
+            <button id="btnMin" class="btn ghost" data-i18n-title="minimize" title="Minimize window" data-i18n="hide">Hide</button>
+            <button id="btnStop" class="btn stop" data-i18n="stop">Stop</button>
+            <button id="btnSplit" class="btn ghost" data-i18n-title="splitNow" title="Split and translate current text" data-i18n="split">Split</button>
+         </div>
+      </footer>
+   </main>
+
+   <div id="fatal" class="fatal" hidden>
+      <h2 id="fatalTitle">Could not start</h2>
+      <p id="fatalText"></p>
+      <div class="fatal-actions">
+         <button id="btnRetry" class="btn" data-i18n="retry">Try again</button>
+         <button id="btnGrant" class="btn" data-i18n="grant" hidden>Allow microphone</button>
+      </div>
+   </div>
+
+   <script src="../i18n/common.js"></script>
+   <script src="../i18n/en/common.js"></script>
+   <script src="../i18n/id/common.js"></script>
+   <script src="../listener/modules/audio-capture.js"></script>
+   <script src="../listener/modules/sentence-segmenter.js"></script>
+   <script src="../listener/modules/mixed-language.js"></script>
+   <script src="../listener/modules/recognition.js"></script>
+   <script src="../listener/modules/ai-stt.js"></script>
+   <script src="listener.js"></script>
+</body>
+</html>
