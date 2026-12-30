@@ -14,6 +14,16 @@ HOLO Speech Translator は、アクティブなタブの音声を取得し、音
 
 このドキュメントには、技術概要、プライバシーに関する注意、権限、制限事項のみを意図的に記載しています。手順別の使い方は別ファイルとして含まれていません。
 
+## スクリーンショット
+
+<p align="center">
+  <img src="docs/screenshots/popup.png" alt="聞き取り開始、言語、翻訳エンジン、STT プロバイダーの設定を表示した拡張機能のポップアップ" width="330" />
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/live-translation.jpg" alt="動画再生中にサイドパネルへ表示された翻訳字幕と原文" width="860" />
+</p>
+
 ## 主な機能
 
 - 動画やライブ配信を再生するウェブページ上のリアルタイム字幕オーバーレイ。
@@ -138,6 +148,10 @@ Live Speech Translator/
 │   ├── en/messages.json
 │   ├── id/messages.json
 │   └── ja/messages.json
+├── docs/
+│   └── screenshots/
+│       ├── live-translation.jpg
+│       └── popup.png
 ├── README.md                  # GitHub トップページ用の概要
 ├── README.id.md
 ├── README.en.md

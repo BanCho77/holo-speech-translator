@@ -3,9 +3,7 @@
 globalThis.COMMON_I18N = globalThis.COMMON_I18N || {};
 globalThis.COMMON_I18N.en = {
    ...(globalThis.COMMON_I18N.en || {}),
-   appName: "HOLO Speech Translator",
    appSubtitle: "Live subtitles",
-   documentTitle: "HOLO Speech Translator",
    start: "Start listening",
    stop: "Stop",
    panel: "Side panel",

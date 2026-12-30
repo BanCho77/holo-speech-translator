@@ -2,6 +2,8 @@
 // background errors. Popup-only strings live in i18n/ja/popup.js.
 globalThis.COMMON_I18N = globalThis.COMMON_I18N || {};
 globalThis.COMMON_I18N.ja = {
+   appName: "HOLO Speech Translator",
+   documentTitle: "HOLO Speech Translator",
    waiting: "セッションを待機中…",
    noSubtitle: "字幕はまだありません。",
    openPopupHint: "動画タブで拡張機能のポップアップを開き、「聞き取りを開始」を押してください。",

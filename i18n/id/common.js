@@ -2,6 +2,8 @@
 // and background error messages. Popup-specific strings live in i18n/id/popup.js.
 globalThis.COMMON_I18N = globalThis.COMMON_I18N || {};
 globalThis.COMMON_I18N.id = {
+   appName: "HOLO Speech Translator",
+   documentTitle: "HOLO Speech Translator",
    waiting: "Menunggu sesi…",
    noSubtitle: "Belum ada subtitle.",
    openPopupHint: "Buka popup ekstensi di tab video, lalu tekan Mulai mendengarkan.",

@@ -14,6 +14,16 @@ HOLO Speech Translator captures audio from the active tab, converts it to text u
 
 This document intentionally contains only the technical overview, privacy notes, permissions, and limitations. Step-by-step usage instructions are not included as a separate file.
 
+## Screenshots
+
+<p align="center">
+  <img src="docs/screenshots/popup.png" alt="Extension popup with start listening, language, engine, and STT provider options" width="330" />
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/live-translation.jpg" alt="Live translated subtitles and original text in the side panel while a video plays" width="860" />
+</p>
+
 ## Key features
 
 - Live subtitle overlay on web pages with video or live streams.
@@ -138,6 +148,10 @@ Live Speech Translator/
 │   ├── en/messages.json
 │   ├── id/messages.json
 │   └── ja/messages.json
+├── docs/
+│   └── screenshots/
+│       ├── live-translation.jpg
+│       └── popup.png
 ├── README.md                  # simple overview for the GitHub landing page
 ├── README.id.md
 ├── README.en.md

@@ -14,6 +14,16 @@ HOLO Speech Translator menangkap audio dari tab aktif, mengubahnya menjadi teks 
 
 Dokumen ini sengaja hanya memuat ringkasan teknis, privasi, izin, dan batasan. Panduan penggunaan langkah-demi-langkah tidak disertakan sebagai berkas terpisah.
 
+## Tangkapan layar
+
+<p align="center">
+  <img src="docs/screenshots/popup.png" alt="Popup ekstensi dengan tombol mulai mendengarkan, pilihan bahasa, mesin terjemahan, dan penyedia STT" width="330" />
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/live-translation.jpg" alt="Subtitle terjemahan langsung dan teks asli di panel samping saat video diputar" width="860" />
+</p>
+
 ## Fitur utama
 
 - Overlay subtitle langsung di halaman web yang mendukung video atau siaran langsung.
@@ -138,6 +148,10 @@ Live Speech Translator/
 │   ├── en/messages.json
 │   ├── id/messages.json
 │   └── ja/messages.json
+├── docs/
+│   └── screenshots/
+│       ├── live-translation.jpg
+│       └── popup.png
 ├── README.md                  # ringkasan untuk halaman GitHub
 ├── README.id.md
 ├── README.en.md

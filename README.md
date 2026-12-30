@@ -6,6 +6,16 @@
 
 <p align="center">A Chrome extension that turns speech from tab audio into live subtitles over videos.</p>
 
+## Screenshots
+
+<p align="center">
+  <img src="docs/screenshots/popup.png" alt="Extension popup with start listening, language, engine, and STT provider options" width="330" />
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/live-translation.jpg" alt="Live translated subtitles and original text in the side panel while a video plays" width="860" />
+</p>
+
 ## Features
 
 - Live subtitles on video pages and live streams.

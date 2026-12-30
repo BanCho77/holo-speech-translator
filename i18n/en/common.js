@@ -2,6 +2,8 @@
 // background errors. Popup-only strings live in i18n/en/popup.js.
 globalThis.COMMON_I18N = globalThis.COMMON_I18N || {};
 globalThis.COMMON_I18N.en = {
+   appName: "HOLO Speech Translator",
+   documentTitle: "HOLO Speech Translator",
    waiting: "Waiting for session…",
    noSubtitle: "No subtitles yet.",
    openPopupHint: "Open the extension popup in the video tab, then press Start listening.",
