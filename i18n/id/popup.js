@@ -1,5 +1,5 @@
-// String khusus popup (bahasa Indonesia). Digabung ke kamus bersama supaya
-// popup cukup memakai satu fungsi (ExtensionI18n.t) untuk semua label.
+// Popup-specific strings (Indonesian). Merged into the shared dictionary so
+// the popup only needs one function (ExtensionI18n.t) for all labels.
 globalThis.COMMON_I18N = globalThis.COMMON_I18N || {};
 globalThis.COMMON_I18N.id = {
    ...(globalThis.COMMON_I18N.id || {}),

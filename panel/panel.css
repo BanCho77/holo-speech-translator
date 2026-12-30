@@ -330,7 +330,7 @@ body {
    transform: translateY(1px);
 }
 
-/* Banner status mesin STT (mis. error Deepgram) */
+/* STT engine status banner (e.g. Deepgram error) */
 .stt-banner {
    display: flex;
    gap: 8px;

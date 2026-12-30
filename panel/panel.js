@@ -1,5 +1,5 @@
-// Panel samping HOLO Speech Translator — riwayat subtitle dua bahasa.
-// Mesin pendengaran berjalan di window engine terpisah; panel menampilkan riwayat.
+// HOLO Speech Translator side panel — bilingual subtitle history.
+// The listening engine runs in a separate engine window; the panel shows history.
 
 const $ = (id) => document.getElementById(id);
 
@@ -18,7 +18,7 @@ let retryTimer = null;
 let lastKey = "";
 let starting = false;
 
-// Terapkan tema gelap/terang yang disinkronkan dengan popup.
+// Apply the dark/light theme synced with the popup.
 function applyTheme(theme) {
    document.documentElement.dataset.theme = theme === "light" ? "light" : "dark";
 }
@@ -43,7 +43,7 @@ function connect() {
    });
 
    port.onDisconnect.addListener(() => {
-      // Service worker bisa tidur — sambung ulang dan ambil riwayat terakhir.
+      // The service worker can sleep — reconnect and fetch the latest history.
       port = null;
       retryTimer = setTimeout(connect, 700);
       void pullState();
@@ -110,15 +110,15 @@ function render() {
 
    renderSttBanner();
 
-   // Hindari menulis ulang DOM untuk pembaruan yang sama.
+   // Avoid rewriting the DOM for identical updates.
    if (fingerprint !== lastKey) {
       lastKey = fingerprint;
       const fragment = document.createDocumentFragment();
 
-      // Teks yang sedang dikenali selalu paling atas.
+      // Text currently being recognized is always on top.
       if (state.draft) fragment.appendChild(entryNode(state.draft, true));
 
-      // Riwayat urut terbalik: kalimat terbaru muncul lebih dulu.
+      // History is reverse-ordered: the newest sentence appears first.
       for (let i = state.entries.length - 1; i >= 0; i -= 1) {
          fragment.appendChild(entryNode(state.entries[i], false));
       }
@@ -128,7 +128,7 @@ function render() {
       listEl.appendChild(fragment);
       emptyEl.hidden = state.entries.length > 0 || Boolean(state.draft);
 
-      // Jika pengguna sedang melihat bagian atas, tampilkan baris baru secara otomatis.
+      // If the user is viewing the top, show new rows automatically.
       if (nearTop) listEl.scrollTop = 0;
    }
 
@@ -181,7 +181,7 @@ function entryNode(item, draft) {
 }
 
 /* ------------------------------------------------------------------ */
-/* Aksi                                                               */
+/* Actions                                                            */
 /* ------------------------------------------------------------------ */
 
 $("btnClear").addEventListener("click", async () => {
@@ -229,8 +229,8 @@ $("btnSplit").addEventListener("click", async () => {
    } catch {}
 });
 
-// "Final sentence": saat ON, Split melanjutkan ke kalimat yang sama (tidak
-// meng-hard-reset). Off secara default = hard split (blok baru).
+// "Final sentence": when ON, Split continues into the same sentence (does not
+// hard-reset). Off by default = hard split (new block).
 const finalSentenceEl = $("checkFinalSentence");
 if (finalSentenceEl) {
    chrome.storage.local.get({ finalSentence: false }, (stored) => {
@@ -245,7 +245,7 @@ if (finalSentenceEl) {
    });
 }
 
-// Tombol mulai/berhenti di header panel samping.
+// Start/stop button in the side panel header.
 if (playToggleEl) {
    playToggleEl.addEventListener("click", async () => {
       if (starting) return;
@@ -260,11 +260,11 @@ if (playToggleEl) {
       starting = true;
       playToggleEl.disabled = true;
       try {
-         // Mulai mendengarkan di tab video aktif (mode panel-samping saja).
+         // Start listening in the active video tab (side-panel-only mode).
          const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
          const tab = tabs && tabs[0];
          if (!tab || !/^https?:/i.test(tab.url || "")) {
-            // Cari tab dengan audio; fallback ke tab aktif.
+            // Find a tab with audio; fall back to the active tab.
             const all = await chrome.tabs.query({});
             const videoTab = all.find((t) => /^https?:/i.test(t.url || ""));
             if (!videoTab) {
@@ -292,12 +292,12 @@ chrome.storage.local.get({ popupTheme: "dark" }, (stored) => {
    applyTheme(stored.popupTheme);
 });
 
-// Fallback bila port sempat terputus saat service worker bangun.
+// Fallback if the port drops while the service worker wakes up.
 document.addEventListener("visibilitychange", () => {
    if (!document.hidden) void pullState();
 });
 
-// Jaga koneksi saat panel lama tidak aktif (SW dapat tidur).
+// Keep the connection alive when the old panel is inactive (SW can sleep).
 setInterval(() => {
    if (!port) connect();
    else {

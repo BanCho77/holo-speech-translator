@@ -1,4 +1,4 @@
-// Popup pengaturan HOLO Speech Translator.
+// HOLO Speech Translator settings popup.
 
 const DEFAULTS = {
    speechLang: "ja-JP",
@@ -228,7 +228,7 @@ async function refreshStatus() {
 }
 
 /* ------------------------------------------------------------------ */
-/* Aksi                                                               */
+/* Actions                                                            */
 /* ------------------------------------------------------------------ */
 
 async function openSidePanel() {
@@ -245,13 +245,13 @@ async function openSidePanel() {
    btn.disabled = true;
    const tabId = currentTab?.id;
 
-   // 1) Mulai mendengarkan dulu (fire-and-forget). Background membuka window
-   //    engine dalam mode panel-samping (di-minimize), tanpa merebut fokus.
+   // 1) Start listening first (fire-and-forget). The background opens the
+   //    engine window in side-panel mode (minimized), without stealing focus.
    if (tabId != null) {
       chrome.runtime.sendMessage({ type: "bg:start", tabId, panelOnly: true }).catch(() => {});
    }
 
-   // 2) Buka panel samping dari popup (user gesture valid).
+   // 2) Open the side panel from the popup (valid user gesture).
    try {
       if (tabId != null) {
          await chrome.sidePanel.open({ tabId });
@@ -306,7 +306,7 @@ async function onToggle() {
    if (engineState) {
       if (engineState.active) await stopEngine();
       else {
-         // Sesi ada tetapi mesin berhenti (mis. error) — mulai ulang.
+         // Session exists but the engine stopped (e.g. error) — restart it.
          await stopEngine();
          await startEngine();
       }
@@ -316,7 +316,7 @@ async function onToggle() {
 }
 
 /* ------------------------------------------------------------------ */
-/* Mesin terjemahan (kunci API opsional)                               */
+/* Translation engines (optional API keys)                              */
 /* ------------------------------------------------------------------ */
 
 const ENGINE_BOXES = {
@@ -339,8 +339,8 @@ function sttSelects() {
    return [$("sttEngineHome"), $("sttEngineAi")].filter(Boolean);
 }
 
-// Nilai pilihan disinkronkan ke kedua dropdown (Home & AI), jadi keduanya
-// selalu mewakili mesin yang benar-benar dipakai.
+// Selected values are synced to both dropdowns (Home & AI), so both
+// always represent the engine actually in use.
 function currentEngine() {
    return ($("engineAi") && $("engineAi").value) || ($("engineHome") && $("engineHome").value) || "auto";
 }
@@ -349,7 +349,7 @@ function currentSttEngine() {
    return ($("sttEngineAi") && $("sttEngineAi").value) || ($("sttEngineHome") && $("sttEngineHome").value) || "chrome";
 }
 
-// Kedua dropdown (Home & AI) selalu diisi nilai yang sama.
+// Both dropdowns (Home & AI) are always filled with the same value.
 function setEngine(value) {
    for (const el of engineSelects()) el.value = value;
 }
@@ -358,7 +358,7 @@ function setSttEngine(value) {
    for (const el of sttSelects()) el.value = value;
 }
 
-// Kotak kunci yang tampil mengikuti pilihan di halaman AI (untuk kelola/isi kunci).
+// The visible key fields follow the selection on the AI page (to manage/enter keys).
 function syncEngineBoxes() {
    const aiEng = $("engineAi");
    const aiStt = $("sttEngineAi");
@@ -421,7 +421,7 @@ async function saveSttKeys() {
    try {
       await chrome.storage.local.set({ aiKeys });
       await chrome.storage.sync.set({ sttEngine: stt });
-      // Halaman engine mendengarkan perubahan storage dan memuat ulang STT.
+      // The engine page listens for storage changes and reloads STT.
    } catch {}
    return stt;
 }
@@ -492,7 +492,7 @@ async function loadEngineConfig() {
 }
 
 function initEngineUI() {
-   // ---- Dropdown Home & AI disinkronkan; keduanya menyimpan pilihan aktif ----
+   // ---- Home & AI dropdowns are synced; both store the active selection ----
    const engHome = $("engineHome");
    if (engHome) {
       engHome.addEventListener("change", async () => {
@@ -555,7 +555,7 @@ $("btnSaveKey").addEventListener("click", async () => {
       await refreshEngineStatus(uiText("sttKeySaved"), "ok");
    });
 
-   // ----- Icon hapus kunci (small ✕) -----
+   // ----- Delete key icon (small ✕) -----
    const makeClearKey = (inputId, buttonSuffix, storageKeys) => {
       const btn = $("btnClear" + buttonSuffix);
       if (!btn) return;
@@ -578,7 +578,7 @@ $("btnSaveKey").addEventListener("click", async () => {
    makeClearKey("keyDeepl", "Deepl", ["deepl"]);
    makeClearKey("keyDeepgram", "Deepgram", ["deepgram"]);
    makeClearKey("keyGroqWhisper", "GroqWhisper", ["groq_whisper"]);
-   // Cloudflare: hapus keduanya (Account ID + Token)
+   // Cloudflare: delete both (Account ID + Token)
    {
       const btn = $("btnClearCloudflare");
       if (btn) {
@@ -653,7 +653,7 @@ $("btnSaveKey").addEventListener("click", async () => {
 }
 
 /* ------------------------------------------------------------------ */
-/* Inisialisasi                                                        */
+/* Initialization                                                     */
 /* ------------------------------------------------------------------ */
 
 function refreshLanguageSelects() {
@@ -808,7 +808,7 @@ async function init() {
       for (const item of document.querySelectorAll("#positionSeg button")) {
          item.classList.toggle("active", item === button);
       }
-      // Geser manual di overlay direset saat memilih posisi tetap.
+      // Manual drag on the overlay is reset when selecting a fixed position.
       try {
          await chrome.storage.local.remove("stPos");
       } catch {}

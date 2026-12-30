@@ -1,10 +1,10 @@
 // HOLO Speech Translator — background service worker.
-// Tugas:
-//  - Menyimpan pengaturan.
-//  - Membuka/menutup "listener window" yang menangkap audio tab + menjalankan
-//    SpeechRecognition (lihat listener.js).
-//  - Menjadi proxy terjemahan (Google Translate) supaya bebas masalah CORS.
-//  - Meneruskan perintah keyboard dan status sesi.
+// Responsibilities:
+//  - Store settings.
+//  - Open/close the "listener window" that captures tab audio and runs
+//    SpeechRecognition (see listener.js).
+//  - Act as a translation proxy (Google Translate) to avoid CORS issues.
+//  - Relay keyboard commands and session status.
 
 const DEFAULTS = {
    engine: "auto",
@@ -33,16 +33,16 @@ const DEFAULTS = {
 
 const SESSION_KEY = "stSession"; // { tabId, windowId }
 
-// Terjemahan pesan error background mengikuti bahasa antarmuka yang dipilih.
+// Background error messages follow the selected interface language.
 function BT(key) {
    return globalThis.ExtensionI18n?.t(key) ?? key;
 }
 
 /* ------------------------------------------------------------------ */
-/* Pengaturan                                                          */
+/* Settings                                                          */
 /* ------------------------------------------------------------------ */
 
-// Pastikan klik ikon ekstensi SELALU membuka popup.html, bukan panel samping.
+// Ensure clicking the extension icon ALWAYS opens popup.html, not the side panel.
 if (chrome.sidePanel?.setPanelBehavior) {
    chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: false }).catch(() => {});
 }
@@ -62,7 +62,7 @@ chrome.runtime.onInstalled.addListener(async () => {
 });
 
 /* ------------------------------------------------------------------ */
-/* Sesi                                                                */
+/* Session                                                                */
 /* ------------------------------------------------------------------ */
 
 async function getSession() {
@@ -83,11 +83,11 @@ async function hideOverlay(tabId) {
    try {
       await chrome.tabs.sendMessage(tabId, { type: "st:hide" });
    } catch {
-      /* tab ditutup / bukan halaman web — abaikan */
+      /* tab closed / not a web page — ignore */
    }
 }
 
-// Tutup jendela mesin tanpa memicu efek samping tambahan.
+// Close the engine window without triggering additional side effects.
 async function closeWindow(windowId) {
    if (windowId == null) return;
    try {
@@ -96,7 +96,7 @@ async function closeWindow(windowId) {
 }
 
 /* ------------------------------------------------------------------ */
-/* Riwayat untuk panel samping                                         */
+/* History for the side panel                                         */
 /* ------------------------------------------------------------------ */
 
 const LOG_KEY = "stLog";
@@ -127,7 +127,7 @@ function ensureLog() {
                logState.active = Boolean(session);
             }
          } catch {
-            /* riwayat opsional — abaikan */
+            /* optional history — ignore */
          }
       })();
    }
@@ -179,7 +179,7 @@ async function clearLog() {
    pushPanel();
 }
 
-// Status mesin STT (mis. Deepgram) ditampilkan sebagai banner di panel samping.
+// STT engine status (e.g. Deepgram) is shown as a banner in the side panel.
 async function setSttStatus(provider, level, message) {
    await ensureLog();
    logState.stt = {
@@ -272,8 +272,8 @@ chrome.runtime.onConnect.addListener((port) => {
    });
 });
 
-// Uji cepat API key Deepgram dari service worker (tanpa WebSocket) sehingga
-// pengguna mendapat status HTTP yang sebenarnya.
+// Quick Deepgram API key test from the service worker (no WebSocket) so
+// the user gets the actual HTTP status.
 async function testGroqWhisperKey(key) {
    if (!key) return { ok: false, error: "API key Groq kosong." };
    let res;
@@ -316,7 +316,7 @@ async function testDeepgramKey(key) {
    return { ok: true, text: "API key Deepgram valid." };
 }
 
-/* ===== Uji kunci mesin terjemahan (translation engines) ===== */
+/* ===== Test translation engine keys ===== */
 
 async function testGoogleTranslate() {
    try {
@@ -399,8 +399,8 @@ async function startSession(tabId, panelOnlyOverride) {
       throw new Error(BT("errUnsupportedTab"));
    }
 
-   // Sesi lama dilepas dulu supaya windows.onRemoved tidak menganggap jendela
-   // yang kita tutup sebagai "dihentikan pengguna".
+   // Release the old session first so windows.onRemoved does not treat the
+   // window we close as "stopped by the user".
    const old = await getSession();
    await setSession(null);
    if (old?.windowId != null) {
@@ -410,7 +410,7 @@ async function startSession(tabId, panelOnlyOverride) {
       await hideOverlay(old.tabId);
    }
 
-   // Pastikan content script (overlay) siap di tab target.
+   // Make sure the content script (overlay) is ready in the target tab.
    let overlayReady = false;
    try {
       const ping = await chrome.tabs.sendMessage(tabId, { type: "st:ping" });
@@ -471,7 +471,7 @@ async function stopSession() {
    const session = await getSession();
    await setSession(null);
    if (session?.windowId != null) {
-      // Beri tahu halaman listener supaya melepas audio/recognition lebih dulu.
+      // Tell the listener page to release audio/recognition first.
       try {
          await chrome.runtime.sendMessage({ type: "engine:stop" });
       } catch {}
@@ -510,7 +510,7 @@ chrome.windows.onRemoved.addListener(async (windowId) => {
 });
 
 /* ------------------------------------------------------------------ */
-/* Terjemahan                                                          */
+/* Translation                                                          */
 /* ------------------------------------------------------------------ */
 
 const cache = new Map();
@@ -578,7 +578,7 @@ async function googleDictEx(text, target, source) {
 }
 
 async function myMemory(text, target, source) {
-   if (!source || source === "auto") return null; // butuh bahasa sumber
+   if (!source || source === "auto") return null; // source language is required
    const url =
       "https://api.mymemory.translated.net/get?q=" +
       encodeURIComponent(text.slice(0, 500)) +
@@ -593,7 +593,7 @@ async function myMemory(text, target, source) {
 }
 
 /* ------------------------------------------------------------------ */
-/* Mesin terjemahan AI (opsional, kunci disimpan lokal)                */
+/* AI translation engines (optional, keys stored locally)                */
 /* ------------------------------------------------------------------ */
 
 const AI_ENGINES = ["gemini", "groq", "cloudflare", "deepl"];
@@ -657,7 +657,7 @@ const LANGUAGE_NAMES = {
    te: "Telugu",
 };
 
-// DeepL memakai kode bahasa sendiri dan tidak mendukung semua bahasa.
+// DeepL uses its own language codes and does not support every language.
 const DEEPL_TARGETS = {
    id: "ID",
    en: "EN-US",
@@ -765,7 +765,7 @@ function tidyModelText(value) {
    return text.trim();
 }
 
-// Ambil teks dari berbagai bentuk respons (Cloudflare/LLM/DeepL).
+// Extract text from various response shapes (Cloudflare/LLM/DeepL).
 function extractText(data) {
    if (!data) return null;
    if (typeof data === "string") return data;
@@ -850,7 +850,7 @@ async function groqTranslate(text, target, sourceHint, key, model, context) {
 
    let res = await post();
    if (res.status === 400 && body.reasoning_effort) {
-      // Sebagian model tidak menerima parameter reasoning_effort.
+      // Some models do not accept the reasoning_effort parameter.
       delete body.reasoning_effort;
       res = await post();
    }
@@ -975,8 +975,8 @@ async function translateText(text, target, source, sourceHint, options) {
    const key = `${requested}\u0000${isFinal ? "final" : "draft"}\u0000${target}\u0000${context}\u0000${input}`;
    if (cache.has(key)) return { text: cache.get(key), engine: "cache", cached: true };
 
-   // Pratinjau (interim) memakai Google yang cepat & tanpa kuota; mesin AI
-   // hanya dipakai untuk kalimat final supaya kuota gratis tidak habis.
+   // Interim previews use fast, quota-free Google; AI engines
+   // are only used for final sentences so free quotas are not exhausted.
    const attempts = [];
    if (wanted && (isFinal || options?.forceAI)) attempts.push(wanted);
    attempts.push("google", "googleDictEx", "myMemory");
@@ -1037,7 +1037,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
          case "bg:session": {
             const session = await getSession();
             if (!session || session.windowId == null) return { ok: true, active: false };
-            // Hanya tab sumber sesi yang boleh menampilkan overlay kembali.
+            // Only the session's source tab may restore the overlay.
             if (sender.tab?.id == null || sender.tab.id !== session.tabId) {
                return { ok: true, active: false };
             }

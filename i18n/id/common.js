@@ -1,5 +1,5 @@
-// String bahasa Indonesia untuk panel, jendela Mesin, overlay, halaman bantuan,
-// dan pesan error background. String khusus popup ada di i18n/id/popup.js.
+// Indonesian strings for the panel, Engine window, overlay, help page,
+// and background error messages. Popup-specific strings live in i18n/id/popup.js.
 globalThis.COMMON_I18N = globalThis.COMMON_I18N || {};
 globalThis.COMMON_I18N.id = {
    waiting: "Menunggu sesi…",

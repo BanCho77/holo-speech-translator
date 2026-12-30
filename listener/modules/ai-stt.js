@@ -1,8 +1,8 @@
-// Klien STT cloud (Deepgram Live & Groq Whisper) untuk halaman engine.
+// Cloud STT clients (Deepgram Live & Groq Whisper) for the engine page.
 //
-// Tujuan modul ini: benar-benar mengirim audio tab ke Deepgram / Groq Whisper
-// dan melaporkan SETIAP kegagalan apa adanya (HTTP status, kode close, dsb),
-// supaya bisa diuji tanpa diam-diam jatuh ke Chrome STT.
+// Purpose of this module: actually send tab audio to Deepgram / Groq Whisper
+// and report EVERY failure as-is (HTTP status, close code, etc.),
+// so it can be tested without silently falling back to Chrome STT.
 
 (function () {
    const DEEPGRAM_AUTH_URL = "https://api.deepgram.com/v1/auth/token";
@@ -59,7 +59,7 @@
       attempts: 0,
       manualStop: false,
 
-      // Callback dipasang oleh engine/listener.js
+      // Callback set by engine/listener.js
       onResult: null, // ({ transcript, isFinal, speechFinal, words })
       onStatus: null, // ({ provider, message })
       onError: null, // ({ provider, stage, message })
@@ -77,7 +77,7 @@
       },
 
       /* --------------------------------------------------------------- */
-      /* Mulai                                                           */
+      /* Start                                                           */
       /* --------------------------------------------------------------- */
 
       async start(stream, engine, key, options = {}) {
@@ -274,7 +274,7 @@
             endpointing: "300",
             utterance_end_ms: "1000",
          });
-         // Diarization = pengenalan pembicara (Speaker 1/2/3…).
+         // Diarization = speaker recognition (Speaker 1/2/3…).
          if (this.diarize !== false) params.set("diarize", "true");
          const lang = normalizeLanguage(this.language);
          if (lang) params.set("language", lang);
@@ -285,15 +285,15 @@
          const url = this.buildUrl();
          const protocols = [auth.mode === "bearer" ? "bearer" : "token", auth.token];
 
-         // Autentikasi hanya lewat subprotocol WebSocket (header), tidak pernah
-         // menaruh API key atau token di query string URL.
+         // Auth goes only through the WebSocket subprotocol (header), never
+         // put the API key or token in the URL query string.
          let ws;
          try {
             ws = await this.openSocket(url, protocols);
          } catch (err) {
             throw new Error("Gagal membuka WebSocket Deepgram. subprotocol → " + err.message);
          }
-         // Sesi sudah dihentikan/diganti selama handshake: tutup socket basi.
+         // Session was stopped/replaced during the handshake: close the stale socket.
          if (generation !== this.generation || this.manualStop) {
             try {
                ws.onopen = null;
@@ -373,7 +373,7 @@
          }
 
          if (data?.type === "Metadata") {
-            // Koneksi baru benar-benar sehat; reset hitungan reconnect.
+            // The new connection is truly healthy; reset the reconnect counter.
             this.attempts = 0;
             const info = data.model_info?.[0] || {};
             const model = info.name || info.arch || "Deepgram";
@@ -388,7 +388,7 @@
          const transcript = String(alt?.transcript || "");
          if (!transcript.trim()) return;
 
-         // `words` berisi tiap kata beserta `speaker` (0-based) bila diarize aktif.
+         // `words` contains each word along with `speaker` (0-based) when diarization is enabled.
          this.onResult?.({
             transcript,
             isFinal: Boolean(data.is_final || data.speech_final),
@@ -406,8 +406,8 @@
 
          if (this.manualStop || !this.running) return;
 
-         // Penutupan apa pun saat sesi masih aktif (termasuk kode 1000 dari
-         // server) harus dipulihkan, bukan dibiarkan menggantung tanpa audio.
+         // Any close while the session is still active (including code 1000 from
+         // the server) must be recovered, not left hanging without audio.
          const detail = closeReason(event);
          const generation = this.generation;
          this.attempts += 1;
@@ -483,7 +483,7 @@
                   }
                   chunkBuffer = [];
                   totalSamples = 0;
-                  // Serialkan request agar hasil tiap potongan tetap berurutan.
+                  // Serialize requests so results for each chunk stay in order.
                   this.groqChain = this.groqChain
                      .then(() => {
                         if (!this.running || generation !== this.groqGeneration) return;
@@ -575,7 +575,7 @@
       },
 
       /* --------------------------------------------------------------- */
-      /* Berhenti                                                        */
+      /* Stop                                                            */
       /* --------------------------------------------------------------- */
 
       async stop() {

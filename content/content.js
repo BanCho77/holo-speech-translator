@@ -1,6 +1,6 @@
 // HOLO Speech Translator — content script.
-// Menampilkan overlay subtitle di atas video/stream dan menerima hasil
-// transkrip + terjemahan dari halaman "listener" (mesin pengenalan suara).
+// Shows the subtitle overlay on top of video/streams and receives transcript +
+// translation results from the "listener" page (the speech recognition engine).
 
 (() => {
    if (window.__stLiveContentLoaded) return;
@@ -222,7 +222,7 @@
    function attachHost() {
       if (!host) return;
       const fs = document.fullscreenElement;
-      // <video> fullscreen tidak bisa menampung elemen anak, jadi pakai root.
+      // A fullscreen <video> cannot contain child elements, so use the root.
       const parent =
          fs && fs !== host && fs instanceof HTMLElement && !(fs instanceof HTMLVideoElement)
             ? fs
@@ -310,7 +310,7 @@
    }
 
    /* --------------------------------------------------------------- */
-   /* Pengaturan tampilan                                             */
+   /* Display settings                                                */
    /* --------------------------------------------------------------- */
 
    function applySettings() {
@@ -390,7 +390,7 @@
    }
 
    /* --------------------------------------------------------------- */
-   /* Pesan                                                           */
+   /* Messages                                                        */
    /* --------------------------------------------------------------- */
 
    chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
@@ -498,11 +498,11 @@
          applyPos(pos.x, pos.y);
       });
 
-      // Kalau sesi sudah berjalan (mis. halaman di-reload), tampilkan overlay lagi.
+      // If a session is already running (e.g. the page was reloaded), show the overlay again.
       try {
          const res = await chrome.runtime.sendMessage({ type: "bg:session" });
          overlayEnabled = settings.showOverlay !== false;
-         // Hanya pulihkan overlay di tab video milik sesi aktif, bukan di tab lain.
+         // Only restore the overlay in the active session's video tab, not in other tabs.
          if (overlayEnabled && res?.ok && res.active && !res.panelOnly) showOverlay(true);
          else showOverlay(false);
       } catch {}

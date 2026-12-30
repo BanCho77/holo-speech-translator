@@ -1,7 +1,7 @@
 // HOLO Speech Translator — "engine" page.
-// Menangkap audio tab (chrome.tabCapture), lalu menjalankan pengenalan suara
-// Chrome dengan MediaStreamTrack (SpeechRecognition.start(track), Chrome 135+).
-// Hasil transkrip + terjemahan dikirim ke overlay di tab video.
+// Captures tab audio (chrome.tabCapture), then runs Chrome speech recognition
+// with a MediaStreamTrack (SpeechRecognition.start(track), Chrome 135+).
+// Transcript + translation results are sent to the overlay in the video tab.
 
 const $ = (id) => document.getElementById(id);
 
@@ -22,8 +22,8 @@ const params = new URLSearchParams(location.search);
 const targetTabId = Number(params.get("tabId"));
 const panelOnlyMode = params.get("panelOnly") === "1";
 
-// ID jendela ini, dipakai supaya sinyal "berhenti" dari jendela lama tidak
-// menghapus sesi baru saat restart.
+// Window ID of this window, so a "stop" signal from the old window does not
+// clear the new session during a restart.
 let myWindowId = null;
 chrome.windows
    .getCurrent()
@@ -32,7 +32,7 @@ chrome.windows
    })
    .catch(() => {});
 
-// Bahasa ditampilkan lewat ExtensionI18n.languageLabel() dari i18n/common.js.
+// Languages are shown via ExtensionI18n.languageLabel() from i18n/common.js.
 
 const DEFAULTS = {
    speechLang: "ja-JP",
@@ -47,7 +47,7 @@ const DEFAULTS = {
    sentencePauseMs: 700,
    maxWords: 0,
    segmentPreset: "auto",
-   sttEngine: "chrome", // Tambahkan ini
+   sttEngine: "chrome", // Added
    diarize: true,
 };
 
@@ -81,8 +81,8 @@ let lastTranslateAt = 0;
 let lastEngine = "";
 let segCounter = 0;
 let recTrack = null;
-// Default: HARD SPLIT (blok baru). "Final sentence" = opsi melanjutkan ke
-// kalimat yang sama, off by default.
+// Default: HARD SPLIT (new block). "Final sentence" = option to continue into
+// the same sentence, off by default.
 let finalSentence = false;
 
 const ENGINE_LABELS = {
@@ -124,8 +124,8 @@ function clean(text) {
       .trim();
 }
 
-// Teks segmen yang sedang tampil = kalimat yang belum di-flush + interim.
-// Terjemahan selalu dibuat dari teks yang sama agar subtitle tidak selisih.
+// Text of the segment currently displayed = sentence not yet flushed + interim.
+// Translation is always made from the same text so subtitles do not drift.
 function activeTranscript() {
    let text = clean([...sentenceBuffer, interim].filter(Boolean).join(" "));
    if (text.length > 260) text = text.slice(text.length - 260);
@@ -146,7 +146,7 @@ function setSub(sub) {
    view.sub.textContent = sub;
 }
 
-// Peringatkan sekali saja bila Chrome menahan pemutaran audio tab.
+// Warn once if Chrome blocks playback of tab audio.
 function refreshAudioHint() {
    const blocked = Boolean(running && audioCtx && audioCtx.state !== "running");
    if (blocked === audioBlocked) return;
@@ -165,7 +165,7 @@ function sendToOverlay(msg) {
    } catch {}
 }
 
-// Kirim baris ke background untuk riwayat panel samping.
+// Send the line to the background for the side panel history.
 function logToBackground(msg) {
    try {
       chrome.runtime.sendMessage(msg).catch(() => {});
@@ -202,13 +202,13 @@ function showFatal(title, text, canGrant = false) {
    view.fatalText.textContent = text;
    $("btnGrant").hidden = !canGrant;
    setStatus("err", title, text);
-   // Tampilkan juga di panel samping supaya kesalahan tidak "hilang" saat
-   // jendela Engine diminimalkan.
+   // Also show it in the side panel so errors are not "lost" while
+   // the Engine window is minimized.
    logToBackground({ type: "bg:sttStatus", provider: "Engine", level: "error", message: text });
 }
 
 /* ------------------------------------------------------------------ */
-/* Mulai                                                               */
+/* Start                                                               */
 /* ------------------------------------------------------------------ */
 
 let aiKeys = {};
@@ -218,14 +218,14 @@ async function loadSettings() {
       const res = await chrome.runtime.sendMessage({ type: "bg:getSettings" });
       if (res?.ok && res.settings) settings = { ...DEFAULTS, ...res.settings };
    } catch {
-      /* pakai default */
+      /* use default */
    }
    try {
       const local = await chrome.storage.local.get({ finalSentence: false, aiKeys: {} });
       finalSentence = local.finalSentence === true;
       aiKeys = local.aiKeys || {};
       
-      // Tambahan: ambil sttEngine langsung dari storage jika pesan background gagal/lambat
+      // Fallback: read sttEngine directly from storage if the background message fails/is slow
       const sync = await chrome.storage.sync.get({ sttEngine: "chrome" });
       settings.sttEngine = sync.sttEngine;
    } catch {}
@@ -236,15 +236,15 @@ window.onAiSttResult = ({ transcript, isFinal, words }) => {
    const chunk = clean(transcript);
    if (!chunk) return;
 
-   // Ambil speaker terakhir dari `words` (Deepgram mengirim `speaker: 0/1/2…`).
+   // Get the last speaker from `words` (Deepgram sends `speaker: 0/1/2…`).
    const lastSpeaker = lastWordSpeaker(words);
    if (lastSpeaker != null) {
       currentSpeaker = lastSpeaker;
       speakerActive.set(currentSpeaker, true);
       speakerSeen = true;
    } else if (usingAiStt() && settings.diarize && !speakerSeen && !diarizeNoticeShown) {
-      // Pembicara belum terdeteksi (Deepgram membutuhkan ~2-3 detik audio awal
-      // untuk membedakan karakter pembicara). Laporkan ke sub-status.
+      // Speaker not detected yet (Deepgram needs ~2-3 seconds of initial audio
+      // to distinguish speakers). Report it to the sub-status.
       diarizeNoticeShown = true;
       setSub(sttProviderLabel() + " aktif · mendeteksi pembicara…");
    }
@@ -285,9 +285,9 @@ window.onAiSttResult = ({ transcript, isFinal, words }) => {
    }
 };
 
-// Ambil `speaker` (0-based) dari kata terakhir yang valid. Deepgram kadang
-// mengirim `speaker` sebagai angka, kadang sebagai string ("0"), jadi keduanya
-// ditangani.
+// Get `speaker` (0-based) from the last valid word. Deepgram sometimes
+// sends `speaker` as a number, sometimes as a string ("0"), so both are
+// handled.
 function lastWordSpeaker(words) {
    if (!Array.isArray(words) || !words.length) return null;
    for (let i = words.length - 1; i >= 0; i -= 1) {
@@ -300,13 +300,13 @@ function lastWordSpeaker(words) {
    return null;
 }
 
-// Mengikuti pembicara terakhir (digunakan oleh flushSentenceBuffer & publishFinal).
+// Follow the last speaker (used by flushSentenceBuffer & publishFinal).
 let currentSpeaker = null;
 let speakerActive = new Map();
 let speakerSeen = false;
 let diarizeNoticeShown = false;
 
-// True bila pengguna memilih mesin STT cloud (mis. Deepgram), bukan Chrome.
+// True when the user selected a cloud STT engine (e.g. Deepgram), not Chrome.
 function usingAiStt() {
    return Boolean(settings.sttEngine && settings.sttEngine !== "chrome");
 }
@@ -315,9 +315,9 @@ function sttProviderLabel() {
    return ENGINE_LABELS[settings.sttEngine] || settings.sttEngine || "STT";
 }
 
-// Laporkan status/kesalahan STT ke jendela engine DAN panel samping.
-// Tidak ada fallback diam-diam ke Chrome: kalau Deepgram gagal, kita tampilkan
-// penyebab sebenarnya supaya bisa diuji.
+// Report STT status/errors to the engine window AND the side panel.
+// There is no silent fallback to Chrome: if Deepgram fails, we show the
+// actual cause so it can be tested.
 function reportSttStatus(level, message, provider = sttProviderLabel()) {
    if (level === "error") {
       errorText = message;
@@ -390,16 +390,16 @@ function startStt() {
          reportSttStatus("info", `${label} tersambung dan menerima audio.`);
       })
       .catch((err) => {
-         // Sengaja TIDAK memanggil startRecognition(): cloud STT tidak boleh
-         // diam-diam jatuh ke Chrome; tampilkan penyebab sebenarnya.
+         // Deliberately do NOT call startRecognition(): cloud STT must not
+         // silently fall back to Chrome; show the actual cause.
          if (!running || stopping || runToken !== sttRunToken) return;
          reportSttStatus("error", err?.message || String(err));
       });
 }
 
-// Mulai ulang jalur STT yang sedang aktif (Chrome atau cloud). Selalu hentikan
-// modul cloud lebih dulu agar tidak ada WebSocket/audio lama yang tertinggal
-// saat berganti mesin, lalu abaikan callback dari percobaan yang sudah basi.
+// Restart the currently active STT path (Chrome or cloud). Always stop the
+// cloud module first so no old WebSocket/audio lingers when switching engines,
+// then ignore callbacks from stale attempts.
 async function restartStt() {
    if (!running || stopping) return;
    const token = ++sttRunToken;
@@ -470,7 +470,7 @@ async function start() {
    if (!track) throw new Error(ET("audioUnavailable"));
    if (track.readyState !== "live") throw new Error(ET("audioInactive"));
 
-   // Chrome mematikan suara tab saat ditangkap; mainkan kembali lewat AudioContext.
+   // Chrome mutes tab audio when captured; play it back through AudioContext.
    audioCtx = new AudioContext({ sampleRate: 48000 });
    gainNode = audioCtx.createGain();
    gainNode.gain.value = settings.playback === false ? 0 : 1;
@@ -505,8 +505,8 @@ async function start() {
    pendingDraft = null;
    lastEventAt = Date.now();
    
-   // Beri jeda sangat singkat agar stream audio tab stabil 
-   // sebelum dikirim ke AI Cloud
+   // Give a very short delay so the tab audio stream stabilizes
+   // before sending it to Cloud AI
    setTimeout(() => {
       startStt();
    }, 200);
@@ -533,18 +533,18 @@ function startTimers() {
    watchdogTimer = setInterval(() => {
       if (!running || stopping) return;
 
-      // Track audio mati (tab pindah/tutup) — hentikan dengan pesan jelas.
+      // Audio track died (tab switched/closed) — stop with a clear message.
       if (!track || track.readyState !== "live") {
          showFatal(ET("tabStoppedTitle"), ET("tabStoppedText"));
          stop();
          return;
       }
 
-      // Jalur cloud (Deepgram) punya watchdog sendiri di dalam modul; jangan
-      // menyentuh SpeechRecognition Chrome saat mesin AI dipilih.
+      // The cloud path (Deepgram) has its own watchdog inside the module; do not
+      // touch Chrome SpeechRecognition when an AI engine is selected.
       if (usingAiStt()) return;
 
-      // Pengenalan berhenti tanpa sempat memulai ulang — paksa mulai.
+      // Recognition stopped without restarting — force a start.
       if (!recognition) {
          startRecognition();
          return;
@@ -567,7 +567,7 @@ function startTimers() {
 }
 
 /* ------------------------------------------------------------------ */
-/* Pengenalan suara                                                    */
+/* Speech recognition                                              */
 /* ------------------------------------------------------------------ */
 
 function startRecognition() {
@@ -641,8 +641,8 @@ function startRecognition() {
 
    recognition = rec;
    try {
-      // Chrome 135+: kenali audio dari track (bukan mikrofon). Pakai clone
-      // supaya bila sesi pengenalan berakhir, track asli tetap hidup.
+      // Chrome 135+: recognize audio from the track (not the microphone). Use a clone
+      // so the original track stays alive when the recognition session ends.
       recTrack = track.clone();
       rec.start(recTrack);
    } catch (err) {
@@ -662,7 +662,7 @@ function releaseRecTrack() {
    recTrack = null;
 }
 
-// Lepaskan instance lama tanpa memicu onend/onresult yang tertinggal.
+// Release the old instance without triggering leftover onend/onresult.
 function detachRecognition() {
    const rec = recognition;
    recognition = null;
@@ -716,13 +716,13 @@ function onRecognitionResult(event) {
       const chunk = clean(finalText);
       if (!chunk) return;
 
-      // Chrome kadang mengembalikan beberapa kalimat sekaligus dalam satu hasil final.
-      // Pecah berdasarkan tanda baca agar setiap kalimat dapat diterjemahkan terpisah.
+      // Chrome sometimes returns several sentences in one final result.
+      // Split by punctuation so each sentence can be translated separately.
       const parts = sentenceParts(chunk);
 
       for (const part of parts.length ? parts : [chunk]) {
          finals.push(part);
-         // Simpan konteks secukupnya supaya baris tidak tumbuh tanpa batas.
+         // Keep just enough context so lines do not grow without bound.
          while (finals.length > 4) finals.shift();
          while (finals.length > 1 && finals.join(" ").length > 260) finals.shift();
          interim = "";
@@ -766,8 +766,8 @@ function onRecognitionResult(event) {
 
       interim = draft;
       publishDraft(draft);
-      // Pihak pengenal suara mengirim teks sementara saat pembicara masih berbicara.
-      // Jadwalkan ulang jeda dari aktivitas terakhir agar pause tidak dipotong terlalu cepat.
+      // The speech recognizer sends interim text while the speaker is still talking.
+      // Reschedule the pause from the latest activity so pauses are not cut too early.
       if (sentenceBuffer.length) scheduleSentenceFlush();
    }
 }
@@ -804,7 +804,7 @@ function flushSentenceBuffer() {
 }
 
 /* ------------------------------------------------------------------ */
-/* Tampilan + terjemahan                                               */
+/* Display + translation                                           */
 /* ------------------------------------------------------------------ */
 
 function publishFinal(id, chunk) {
@@ -862,7 +862,7 @@ function publishDraft(draft) {
 
 function enqueueFinal(job) {
    finalQueue.push(job);
-   // Jangan biarkan antrean menumpuk saat mesin AI lambat.
+   // Do not let the queue pile up when AI engines are slow.
    if (finalQueue.length > 6) finalQueue.splice(0, finalQueue.length - 6);
    if (!translating) runTranslation();
 }
@@ -1032,7 +1032,7 @@ async function runTranslation() {
 }
 
 /* ------------------------------------------------------------------ */
-/* Berhenti                                                            */
+/* Stop                                                                */
 /* ------------------------------------------------------------------ */
 
 async function stop() {
@@ -1046,12 +1046,12 @@ async function stop() {
    clearInterval(clockTimer);
    clearTimeout(restartTimer);
 
-   // Hentikan modul AI STT jika berjalan
+   // Stop AI STT modules if running
    if (window.AiSttModule) {
       await window.AiSttModule.stop();
    }
 
-   // Kirim sisa kalimat sebelum semua timer dan pengenal dihentikan.
+   // Send the remaining sentence before all timers and recognizers are stopped.
    if (sentenceBuffer.length) flushSentenceBuffer();
    clearTimeout(sentenceTimer);
    sentenceTimer = null;
@@ -1078,7 +1078,7 @@ async function stop() {
 }
 
 /* ------------------------------------------------------------------ */
-/* Kontrol jendela                                                     */
+/* Window control                                                  */
 /* ------------------------------------------------------------------ */
 
 const btnStop = $("btnStop");
@@ -1117,7 +1117,7 @@ $("btnGrant").addEventListener("click", async () => {
    }
 });
 
-// Autoplay: pastikan AudioContext hidup setelah interaksi pertama.
+// Autoplay: make sure AudioContext is alive after the first interaction.
 document.addEventListener(
    "pointerdown",
    () => {
@@ -1137,7 +1137,7 @@ window.addEventListener("beforeunload", () => {
 });
 
 /* ------------------------------------------------------------------ */
-/* Komunikasi dengan popup/background                                  */
+/* Communication with popup/background                              */
 /* ------------------------------------------------------------------ */
 
 chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
@@ -1166,7 +1166,7 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
    return false;
 });
 
-// Pengaturan berubah saat sesi berjalan (mis. bahasa): mulai ulang pengenalan.
+// Settings changed while a session is running (e.g. language): restart recognition.
 chrome.storage.onChanged.addListener((changes, area) => {
    if (area !== "sync") return;
    let langChanged = false;
@@ -1198,7 +1198,7 @@ chrome.storage.onChanged.addListener((changes, area) => {
    }
 });
 
-// Kunci STT yang disimpan/dihapus dari popup langsung dipakai ulang saat sesi aktif.
+// STT keys saved/removed from the popup are reused immediately while a session is active.
 chrome.storage.onChanged.addListener((changes, area) => {
    if (area !== "local" || !changes.aiKeys) return;
    const before = changes.aiKeys.oldValue || {};
@@ -1211,7 +1211,7 @@ chrome.storage.onChanged.addListener((changes, area) => {
    void restartStt();
 });
 
-// Perubahan bahasa antarmuka pengguna (UI Language) — langsung terapkan tanpa memulai ulang.
+// Interface language (UI Language) changes — apply immediately without restarting.
 chrome.storage.onChanged.addListener((changes, area) => {
    if (area !== "local" || !changes.uiLanguage) return;
    ExtensionI18n.lang = changes.uiLanguage.newValue === "id" ? "id" : "en";
@@ -1322,9 +1322,9 @@ function recentContext() {
    return recentTranslations.slice(-4).join(" ").slice(-600);
 }
 
-// Pisah manual: kunci teks yang sedang tampil menjadi satu segmen final,
-// lalu terjemahkan lewat antrean yang sama dengan kalimat otomatis.
-// Mode "Final sentence" mempertahankan blok aktif dan tidak memulai ulang STT.
+// Manual split: turn the text currently displayed into one final segment,
+// then translate it through the same queue as automatic sentences.
+// "Final sentence" mode keeps the active block and does not restart STT.
 function splitNow() {
    if (!running || stopping) return;
    const text = activeTranscript();
@@ -1341,7 +1341,7 @@ function splitNow() {
    lastSegmentId = id;
 
    if (finalSentence) {
-      // Teks yang sudah tampil menjadi awal lanjutan kalimat yang sama.
+      // The text already displayed becomes the start of the same continued sentence.
       finals = [text];
       sentenceBuffer = [text];
       publishFinal(id, text);
