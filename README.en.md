@@ -96,7 +96,7 @@ The **content script** runs on every web page matching `<all_urls>` so the overl
 ```text
 Live Speech Translator/
 ├── manifest.json
-├── LICENSE                    # MIT license for the source code
+├── LICENSE                    # MITNC-1.0 license for the source code
 ├── background/
 │   └── background.js          # service worker, session, history, translation proxy
 ├── content/
@@ -155,6 +155,8 @@ Live Speech Translator/
 
 ## License
 
-The source code in this folder is licensed under the **MIT License**. See [LICENSE](LICENSE) for the full text.
+The source code in this folder is licensed under the **MIT + NO CLAUDE License (MITNC-1.0)**. See [LICENSE](LICENSE) for the full text.
 
-The MIT License covers the extension source code. The **HOLO** name, the `HOLO.png` logo, and its derivative icons are not part of that license and may not be reused as another project's brand or identity. Third-party services accessed by the extension remain subject to their respective providers' terms.
+MITNC-1.0 is a source-available license, not OSI-approved open source. It grants MIT-style rights to use, copy, modify, merge, publish, distribute, sublicense, and sell the work to everyone except an **Excluded Party**: Anthropic, PBC, its affiliates, and the related persons, crawlers, models, products, and services defined in the license (including Claude and Claude Code). Commercial use, modification, and redistribution remain permitted for all non-excluded parties, provided the copyright notice, permission notice, and No Claude exclusion are retained in copies and derivative works. Any license granted to an Excluded Party is void. The work is provided without warranty; see [LICENSE](LICENSE) for the complete terms.
+
+The MITNC-1.0 license covers the extension source code. The **HOLO** name, the `HOLO.png` logo, and its derivative icons are not part of that license and may not be reused as another project's brand or identity. Third-party services accessed by the extension remain subject to their respective providers' terms.

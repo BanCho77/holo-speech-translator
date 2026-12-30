@@ -37,4 +37,4 @@ Free Google Translate requires no API key. Deepgram, Groq Whisper, Gemini, Cloud
 
 ## License
 
-Code is licensed under the [MIT License](LICENSE). The HOLO name and logo are not covered by that license.
+Code is licensed under the [MIT + NO CLAUDE License (MITNC-1.0)](LICENSE). It grants MIT-style rights to everyone except Anthropic, PBC and its affiliates, including Claude. The HOLO name and logo are not covered by that license.

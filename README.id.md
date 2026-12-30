@@ -96,7 +96,7 @@ Kebijakan privasi masing-masing penyedia pihak ketiga tetap berlaku atas data ya
 ```text
 Live Speech Translator/
 ├── manifest.json
-├── LICENSE                    # lisensi MIT untuk kode sumber
+├── LICENSE                    # lisensi MITNC-1.0 untuk kode sumber
 ├── background/
 │   └── background.js          # service worker, sesi, riwayat, proxy terjemahan
 ├── content/
@@ -155,6 +155,8 @@ Live Speech Translator/
 
 ## Lisensi
 
-Kode sumber di folder ini dilisensikan di bawah **MIT License**. Lihat berkas [LICENSE](LICENSE) untuk teks lengkapnya.
+Kode sumber di folder ini dilisensikan di bawah **MIT + NO CLAUDE License (MITNC-1.0)**. Lihat berkas [LICENSE](LICENSE) untuk teks lengkapnya.
 
-Lisensi MIT mencakup kode sumber ekstensi. Nama **HOLO**, logo `HOLO.png`, dan ikon turunannya bukan bagian dari lisensi tersebut dan tidak boleh dipakai ulang sebagai merek atau identitas proyek lain. Layanan pihak ketiga yang diakses ekstensi ini tetap mengikuti syarat dan ketentuan masing-masing penyedia.
+MITNC-1.0 adalah lisensi source-available, bukan open source resmi OSI. Lisensi ini memberikan hak bergaya MIT untuk menggunakan, menyalin, memodifikasi, menggabungkan, menerbitkan, mendistribusikan, mensublisensikan, dan menjual karya kepada semua pihak kecuali **Excluded Party**: Anthropic, PBC, afiliasinya, serta orang, crawler, model, produk, dan layanan terkait yang didefinisikan dalam lisensi (termasuk Claude dan Claude Code). Penggunaan komersial, modifikasi, dan redistribusi tetap diizinkan bagi semua pihak yang tidak dikecualikan, dengan syarat pemberitahuan hak cipta, pemberitahuan izin, dan pengecualian No Claude tetap disertakan dalam salinan dan karya turunan. Lisensi apa pun yang diberikan kepada Excluded Party batal demi hukum. Karya disediakan tanpa jaminan; lihat [LICENSE](LICENSE) untuk ketentuan selengkapnya.
+
+Lisensi MITNC-1.0 mencakup kode sumber ekstensi. Nama **HOLO**, logo `HOLO.png`, dan ikon turunannya bukan bagian dari lisensi tersebut dan tidak boleh dipakai ulang sebagai merek atau identitas proyek lain. Layanan pihak ketiga yang diakses ekstensi ini tetap mengikuti syarat dan ketentuan masing-masing penyedia.
