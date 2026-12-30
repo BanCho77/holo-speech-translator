@@ -14,14 +14,12 @@ HOLO Speech Translator captures audio from the active tab, converts it to text u
 
 This document intentionally contains only the technical overview, privacy notes, permissions, and limitations. Step-by-step usage instructions are not included as a separate file.
 
-## Screenshots
+## Gallery
 
 <p align="center">
-  <img src="docs/screenshots/popup.png" alt="Extension popup with start listening, language, engine, and STT provider options" width="330" />
-</p>
-
-<p align="center">
-  <img src="docs/screenshots/live-translation.jpg" alt="Live translated subtitles and original text in the side panel while a video plays" width="860" />
+  <a href="docs/screenshots/popup.png"><img src="docs/screenshots/popup.png" alt="Extension popup with start listening, language, engine, and STT provider options" width="196" /></a>
+  &nbsp;&nbsp;
+  <a href="docs/screenshots/live-translation.jpg"><img src="docs/screenshots/live-translation.jpg" alt="Live translated subtitles and original text in the side panel while a video plays" width="445" /></a>
 </p>
 
 ## Key features

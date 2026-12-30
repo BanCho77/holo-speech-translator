@@ -14,14 +14,12 @@ HOLO Speech Translator menangkap audio dari tab aktif, mengubahnya menjadi teks 
 
 Dokumen ini sengaja hanya memuat ringkasan teknis, privasi, izin, dan batasan. Panduan penggunaan langkah-demi-langkah tidak disertakan sebagai berkas terpisah.
 
-## Tangkapan layar
+## Galeri
 
 <p align="center">
-  <img src="docs/screenshots/popup.png" alt="Popup ekstensi dengan tombol mulai mendengarkan, pilihan bahasa, mesin terjemahan, dan penyedia STT" width="330" />
-</p>
-
-<p align="center">
-  <img src="docs/screenshots/live-translation.jpg" alt="Subtitle terjemahan langsung dan teks asli di panel samping saat video diputar" width="860" />
+  <a href="docs/screenshots/popup.png"><img src="docs/screenshots/popup.png" alt="Popup ekstensi dengan tombol mulai mendengarkan, pilihan bahasa, mesin terjemahan, dan penyedia STT" width="196" /></a>
+  &nbsp;&nbsp;
+  <a href="docs/screenshots/live-translation.jpg"><img src="docs/screenshots/live-translation.jpg" alt="Subtitle terjemahan langsung dan teks asli di panel samping saat video diputar" width="445" /></a>
 </p>
 
 ## Fitur utama

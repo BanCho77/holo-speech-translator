@@ -14,14 +14,12 @@ HOLO Speech Translator は、アクティブなタブの音声を取得し、音
 
 このドキュメントには、技術概要、プライバシーに関する注意、権限、制限事項のみを意図的に記載しています。手順別の使い方は別ファイルとして含まれていません。
 
-## スクリーンショット
+## ギャラリー
 
 <p align="center">
-  <img src="docs/screenshots/popup.png" alt="聞き取り開始、言語、翻訳エンジン、STT プロバイダーの設定を表示した拡張機能のポップアップ" width="330" />
-</p>
-
-<p align="center">
-  <img src="docs/screenshots/live-translation.jpg" alt="動画再生中にサイドパネルへ表示された翻訳字幕と原文" width="860" />
+  <a href="docs/screenshots/popup.png"><img src="docs/screenshots/popup.png" alt="聞き取り開始、言語、翻訳エンジン、STT プロバイダーの設定を表示した拡張機能のポップアップ" width="196" /></a>
+  &nbsp;&nbsp;
+  <a href="docs/screenshots/live-translation.jpg"><img src="docs/screenshots/live-translation.jpg" alt="動画再生中にサイドパネルへ表示された翻訳字幕と原文" width="445" /></a>
 </p>
 
 ## 主な機能
