@@ -73,7 +73,7 @@ Public distribution requires publishing through the Chrome Web Store.
 - **Tab audio is also played back locally** during capture so the video remains audible.
 - **Subtitle history and STT status** are stored in `chrome.storage.session` and are not written to separate files.
 - **General settings** such as languages, appearance, active engines, and overlay preferences are stored in `chrome.storage.sync`. If Chrome sync is enabled, those settings may sync to the user's Chrome account. API keys are not synced.
-- **Files in this folder** contain only extension code, icons, and READMEs. No screen recordings, logs, databases, or API keys are included.
+- **Files in this folder** contain only extension code, icons, READMEs, and the license file. No screen recordings, logs, databases, or API keys are included.
 
 Each third-party provider's privacy policy applies to data sent to its service.
 
@@ -96,6 +96,7 @@ The **content script** runs on every web page matching `<all_urls>` so the overl
 ```text
 Live Speech Translator/
 ├── manifest.json
+├── LICENSE                    # MIT license for the source code
 ├── background/
 │   └── background.js          # service worker, session, history, translation proxy
 ├── content/
@@ -148,6 +149,8 @@ Live Speech Translator/
 - API keys are stored without additional encryption in local browser storage.
 - This folder does not include an automated test suite. Testing is performed manually in Chrome 135+.
 
-## License status
+## License
 
-No license has been set by the project owner yet. Before public distribution or publishing to the Chrome Web Store, the owner should add the desired license file.
+The source code in this folder is licensed under the **MIT License**. See [LICENSE](LICENSE) for the full text.
+
+The MIT License covers the extension source code. The **HOLO** name, the `HOLO.png` logo, and its derivative icons are not part of that license and may not be reused as another project's brand or identity. Third-party services accessed by the extension remain subject to their respective providers' terms.

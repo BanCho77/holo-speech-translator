@@ -73,7 +73,7 @@ Untuk distribusi publik, ekstensi perlu dipublikasikan melalui Chrome Web Store.
 - **Audio tab juga diputar kembali secara lokal** selama penangkapan agar suara video tetap terdengar.
 - **Riwayat subtitle dan status STT** disimpan di `chrome.storage.session` dan tidak ditulis ke berkas terpisah.
 - **Pengaturan umum** seperti bahasa, tampilan, mesin aktif, dan preferensi overlay disimpan di `chrome.storage.sync`. Jika sinkronisasi Chrome aktif, pengaturan tersebut dapat tersinkron ke akun Chrome pengguna. Kunci API tidak ikut disinkronkan.
-- **Berkas di folder ini** hanya berisi kode ekstensi, ikon, dan README. Tidak ada rekaman layar, log, basis data, atau kunci API yang disertakan.
+- **Berkas di folder ini** hanya berisi kode ekstensi, ikon, README, dan berkas lisensi. Tidak ada rekaman layar, log, basis data, atau kunci API yang disertakan.
 
 Kebijakan privasi masing-masing penyedia pihak ketiga tetap berlaku atas data yang dikirim ke layanan mereka.
 
@@ -96,6 +96,7 @@ Kebijakan privasi masing-masing penyedia pihak ketiga tetap berlaku atas data ya
 ```text
 Live Speech Translator/
 ├── manifest.json
+├── LICENSE                    # lisensi MIT untuk kode sumber
 ├── background/
 │   └── background.js          # service worker, sesi, riwayat, proxy terjemahan
 ├── content/
@@ -148,6 +149,8 @@ Live Speech Translator/
 - Kunci API disimpan tanpa enkripsi tambahan di penyimpanan lokal browser.
 - Folder ini tidak menyertakan rangkaian pengujian otomatis. Pengujian dilakukan secara manual di Chrome 135+.
 
-## Status lisensi
+## Lisensi
 
-Lisensi belum ditetapkan oleh pemilik proyek. Sebelum distribusi publik atau publikasi di Chrome Web Store, pemilik perlu menambahkan berkas lisensi yang diinginkan.
+Kode sumber di folder ini dilisensikan di bawah **MIT License**. Lihat berkas [LICENSE](LICENSE) untuk teks lengkapnya.
+
+Lisensi MIT mencakup kode sumber ekstensi. Nama **HOLO**, logo `HOLO.png`, dan ikon turunannya bukan bagian dari lisensi tersebut dan tidak boleh dipakai ulang sebagai merek atau identitas proyek lain. Layanan pihak ketiga yang diakses ekstensi ini tetap mengikuti syarat dan ketentuan masing-masing penyedia.
