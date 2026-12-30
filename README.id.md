@@ -136,6 +136,7 @@ Live Speech Translator/
 ├── _locales/
 │   ├── en/messages.json
 │   └── id/messages.json
+├── README.md                  # ringkasan untuk halaman GitHub
 ├── README.id.md
 └── README.en.md
 ```
