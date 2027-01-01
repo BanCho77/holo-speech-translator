@@ -2,7 +2,7 @@
 
 Ekstensi Google Chrome (Manifest V3) untuk menerjemahkan ucapan dari audio tab secara langsung menjadi subtitle di atas video atau siaran langsung.
 
-- **Versi:** 2.1.0
+- **Versi:** 2.2.0
 - **Bahasa antarmuka:** Indonesia, Inggris, dan Jepang
 - **Ketersediaan:** kandidat rilis untuk pengujian terbatas
 
@@ -31,6 +31,7 @@ Dokumen ini sengaja hanya memuat ringkasan teknis, privasi, izin, dan batasan. P
 - Pemecahan kalimat otomatis berdasarkan tanda baca, jeda bicara, batas kata, atau pemisahan manual.
 - Tampilan overlay yang dapat diatur: ukuran teks, latar, garis luar, posisi, dan pembacaan terjemahan dengan suara (TTS).
 - Pintasan keyboard `Alt+Shift+1` untuk memulai atau menghentikan sesi.
+- Header popup menampilkan nomor versi terpasang dan tombol **Update** yang langsung membuka halaman update HOLO Speech Translator di https://holoexten.pages.dev/extensions/holo-speech-translator saat diklik.
 
 ### Mesin pengenalan suara (STT)
 
@@ -39,6 +40,7 @@ Dokumen ini sengaja hanya memuat ringkasan teknis, privasi, izin, dan batasan. P
 | Chrome Web Speech | Bawaan, tanpa kunci API, membutuhkan Chrome 135 atau lebih baru. |
 | Deepgram | WebSocket waktu nyata, mendukung pelabelan pembicara (diarisasi), membutuhkan kunci API Deepgram. |
 | Groq Whisper | REST API dengan potongan audio 5 detik, membutuhkan kunci API Groq. |
+| TinyASR | Lokal di perangkat melalui WebAssembly, tanpa kunci API dan tanpa diarisasi pembicara. Tidak ada unduhan otomatis: di popup, pilih bahasa model TinyASR di bawah STT provider lalu klik “Unduh model”. Runtime, VAD, dan model yang dipilih disimpan di Cache Storage. |
 
 ### Mesin terjemahan
 
@@ -58,7 +60,7 @@ Pratinjau teks sementara menggunakan Google Translate agar cepat. Mesin AI opsio
 - **Google Chrome 135 atau lebih baru.** Ekstensi memakai `SpeechRecognition.start(track)` untuk mengenali audio dari track tab dan Side Panel API.
 - Browser lain seperti Firefox, Safari, atau Edge versi lama tidak didukung.
 - Halaman video harus memakai protokol `http` atau `https` dan benar-benar memutar suara.
-- Koneksi internet diperlukan untuk penerjemahan dan untuk STT berbasis cloud.
+- Koneksi internet diperlukan untuk penerjemahan dan untuk STT berbasis cloud. TinyASR hanya mengunduh aset saat Anda memilih model dan menekan “Unduh model” di popup: runtime WebAssembly (±0,9 MB), VAD Silero (±1,9 MB), dan satu model bahasa pilihan (±30–38 MB). Setelah tersimpan di cache, pengenalan suara berjalan lokal tanpa mengunduh ulang. Model yang dipilih harus sesuai dengan bahasa yang diucapkan.
 
 ## Pemasangan untuk pengujian
 
@@ -71,12 +73,14 @@ Untuk distribusi publik, ekstensi perlu dipublikasikan melalui Chrome Web Store.
 ## Privasi dan data
 
 - **Tidak ada telemetri, analitik, iklan, atau server milik proyek ini.** Kode ekstensi hanya menghubungi layanan pihak ketiga yang diperlukan untuk fitur yang dipilih pengguna.
+- **Tombol Update** hanya membuka halaman update di situs HOLO (`https://holoexten.pages.dev/extensions/holo-speech-translator`) di tab baru saat Anda menekannya; ekstensi tidak mengirim permintaan ke GitHub API dan tidak mengirim data pengguna, audio, atau kunci API untuk fitur ini.
 - **Tidak ada kunci API atau data pribadi yang ditanam di dalam paket.** Kunci API yang dimasukkan pengguna disimpan di `chrome.storage.local` pada perangkat tersebut.
 - **Kunci API tidak dienkripsi.** Siapa pun yang memiliki akses ke profil browser dapat membacanya. Jangan membagikan folder profil Chrome yang berisi kunci.
 - **Audio tab:**
   - Dengan Chrome Web Speech, audio diproses oleh layanan pengenalan suara Chrome.
   - Dengan Deepgram, audio tab dikirim langsung ke Deepgram.
   - Dengan Groq Whisper, potongan audio 5 detik dikirim langsung ke Groq.
+  - Dengan TinyASR, audio tab diproses di perangkat dan tidak dikirim ke layanan STT. Tidak ada aset yang diunduh saat memilih TinyASR atau saat mulai mendengarkan; ekstensi baru mengunduh runtime WebAssembly dari jsDelivr/GitHub serta VAD dan model bahasa dari Hugging Face ketika Anda memilih model dan menekan “Unduh model” di popup. Unduhan itu disimpan di Cache Storage dan tidak menyertakan audio.
 - **Teks yang dikenali** dikirim ke Google Translate, MyMemory, atau penyedia AI yang dipilih untuk diterjemahkan.
 - **Audio tab juga diputar kembali secara lokal** selama penangkapan agar suara video tetap terdengar.
 - **Riwayat subtitle dan status STT** disimpan di `chrome.storage.session` dan tidak ditulis ke berkas terpisah.
@@ -95,7 +99,7 @@ Kebijakan privasi masing-masing penyedia pihak ketiga tetap berlaku atas data ya
 | `tabCapture` | Mengambil audio dari tab video. |
 | `sidePanel` | Menampilkan riwayat subtitle di panel samping Chrome. |
 
-**Host permission** hanya mencakup endpoint layanan yang digunakan: Google Translate, MyMemory, Gemini, Groq, Cloudflare, DeepL Free/Pro, dan Deepgram.
+**Host permission** hanya mencakup endpoint layanan yang digunakan: Google Translate, MyMemory, Gemini, Groq, Cloudflare, DeepL Free/Pro, Deepgram, serta jsDelivr, GitHub raw, dan Hugging Face untuk mengunduh komponen TinyASR saat Anda menekan “Unduh model”. Halaman update HOLO dibuka di tab biasa sehingga tidak memerlukan host permission tambahan. CSP halaman ekstensi mengizinkan `'wasm-unsafe-eval'` agar WebAssembly TinyASR dapat dijalankan.
 
 **Content script** berjalan di semua halaman web yang cocok dengan `<all_urls>` agar overlay dapat ditampilkan di situs video mana pun. Resource internal tidak diekspos melalui `web_accessible_resources`.
 
@@ -113,9 +117,14 @@ Live Speech Translator/
 │   ├── listener.html
 │   ├── listener.css
 │   └── listener.js            # jendela mesin: audio, STT, antrean terjemahan
+├── assets/
+│   └── tinyasr/
+│       ├── tinyasr-catalog.js # katalog runtime/VAD/model + util Cache Storage (popup, background, engine)
+│       └── tinyasr-worker.js  # worker WebAssembly TinyASR (satu thread)
 ├── listener/
 │   └── modules/
 │       ├── ai-stt.js          # klien Deepgram dan Groq Whisper
+│       ├── tinyasr-stt.js     # STT lokal TinyASR: baca aset lokal/cache, audio 16 kHz
 │       ├── audio-capture.js
 │       ├── mixed-language.js
 │       ├── recognition.js

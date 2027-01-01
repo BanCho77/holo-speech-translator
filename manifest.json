@@ -2,9 +2,12 @@
    "manifest_version": 3,
    "name": "__MSG_extName__",
    "description": "__MSG_extDescription__",
-   "version": "2.1.0",
+   "version": "2.2.0",
    "default_locale": "en",
    "minimum_chrome_version": "135",
+   "content_security_policy": {
+      "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'"
+   },
    "action": {
       "default_popup": "popup/popup.html",
       "default_title": "__MSG_extName__",
@@ -41,7 +44,12 @@
       "https://api.cloudflare.com/*",
       "https://api-free.deepl.com/*",
       "https://api.deepl.com/*",
-      "https://api.deepgram.com/*"
+      "https://api.deepgram.com/*",
+      "https://cdn.jsdelivr.net/*",
+      "https://raw.githubusercontent.com/*",
+      "https://huggingface.co/*",
+      "https://*.hf.co/*",
+      "https://*.huggingface.co/*"
    ],
    "commands": {
       "toggle": {

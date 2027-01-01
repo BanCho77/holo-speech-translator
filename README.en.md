@@ -2,7 +2,7 @@
 
 A Google Chrome extension (Manifest V3) that translates speech from tab audio into live subtitles over videos and live streams.
 
-- **Version:** 2.1.0
+- **Version:** 2.2.0
 - **Interface languages:** English, Indonesian, and Japanese
 - **Availability:** release candidate for limited testing
 
@@ -31,6 +31,7 @@ This document intentionally contains only the technical overview, privacy notes,
 - Sentence segmentation by punctuation, speech pause, word limit, or manual split.
 - Configurable overlay: text size, background, outline, position, and spoken translation (TTS).
 - Keyboard shortcut `Alt+Shift+1` to start or stop a session.
+- The popup header shows the installed version number and an **Update** button that opens the HOLO Speech Translator update page at https://holoexten.pages.dev/extensions/holo-speech-translator directly when clicked.
 
 ### Speech-to-text (STT) engines
 
@@ -39,6 +40,7 @@ This document intentionally contains only the technical overview, privacy notes,
 | Chrome Web Speech | Built in, no API key, requires Chrome 135 or newer. |
 | Deepgram | Real-time WebSocket streaming, supports speaker diarization, requires a Deepgram API key. |
 | Groq Whisper | REST API using 5-second audio chunks, requires a Groq API key. |
+| TinyASR | Local on-device WebAssembly engine, no API key and no speaker diarization. Nothing is downloaded automatically: in the popup, choose the TinyASR model language below STT provider and click “Download model”. The runtime, VAD, and chosen model are stored in Cache Storage. |
 
 ### Translation engines
 
@@ -58,7 +60,7 @@ Interim previews use Google Translate for speed. Optional AI engines are mainly 
 - **Google Chrome 135 or newer.** The extension uses `SpeechRecognition.start(track)` to recognize audio from a tab track and uses the Side Panel API.
 - Other browsers such as Firefox, Safari, or older Edge versions are not supported.
 - Video pages must use `http` or `https` and must be playing audible audio.
-- An internet connection is required for translation and cloud-based STT.
+- An internet connection is required for translation and cloud-based STT. TinyASR downloads assets only when you choose a model and click “Download model” in the popup: the WebAssembly runtime (~0.9 MB), Silero VAD (~1.9 MB), and one language model (~30–38 MB). Once cached, recognition runs locally without downloading again. The chosen model must match the spoken language.
 
 ## Installation for testing
 
@@ -71,12 +73,14 @@ Public distribution requires publishing through the Chrome Web Store.
 ## Privacy and data
 
 - **No telemetry, analytics, ads, or project-operated servers.** The extension contacts only the third-party services needed for features selected by the user.
+- **Update button** only opens the HOLO website update page (`https://holoexten.pages.dev/extensions/holo-speech-translator`) in a new tab when clicked; the extension makes no GitHub API request and sends no user data, audio, or API keys for this feature.
 - **No API keys or personal data are bundled in this package.** API keys entered by the user are stored in `chrome.storage.local` on that device.
 - **API keys are not encrypted.** Anyone with access to the browser profile can read them. Do not share a Chrome profile folder containing keys.
 - **Tab audio:**
   - With Chrome Web Speech, audio is processed by Chrome speech recognition services.
   - With Deepgram, tab audio is sent directly to Deepgram.
   - With Groq Whisper, 5-second audio chunks are sent directly to Groq.
+  - With TinyASR, tab audio is processed on the device and is not sent to a speech service. Nothing is downloaded when selecting TinyASR or starting to listen; the extension downloads the WebAssembly runtime from jsDelivr/GitHub and the VAD and language model from Hugging Face only when you choose a model and click “Download model” in the popup. Those downloads are stored in Cache Storage and contain no audio.
 - **Recognized text** is sent to Google Translate, MyMemory, or the selected AI provider for translation.
 - **Tab audio is also played back locally** during capture so the video remains audible.
 - **Subtitle history and STT status** are stored in `chrome.storage.session` and are not written to separate files.
@@ -95,7 +99,7 @@ Each third-party provider's privacy policy applies to data sent to its service.
 | `tabCapture` | Capture audio from the video tab. |
 | `sidePanel` | Display subtitle history in Chrome's side panel. |
 
-**Host permissions** cover only the service endpoints in use: Google Translate, MyMemory, Gemini, Groq, Cloudflare, DeepL Free/Pro, and Deepgram.
+**Host permissions** cover only the service endpoints in use: Google Translate, MyMemory, Gemini, Groq, Cloudflare, DeepL Free/Pro, Deepgram, and jsDelivr, GitHub raw, and Hugging Face for downloading TinyASR components when you click “Download model”. The HOLO update page opens in a regular tab and needs no additional host permission. The extension page CSP allows `'wasm-unsafe-eval'` so the TinyASR WebAssembly can run.
 
 The **content script** runs on every web page matching `<all_urls>` so the overlay can appear on any video site. Internal resources are not exposed through `web_accessible_resources`.
 
@@ -113,9 +117,14 @@ Live Speech Translator/
 │   ├── listener.html
 │   ├── listener.css
 │   └── listener.js            # engine window: audio, STT, translation queue
+├── assets/
+│   └── tinyasr/
+│       ├── tinyasr-catalog.js # runtime/VAD/model catalog + Cache Storage helpers (popup, background, engine)
+│       └── tinyasr-worker.js  # TinyASR WebAssembly worker (single thread)
 ├── listener/
 │   └── modules/
 │       ├── ai-stt.js          # Deepgram and Groq Whisper clients
+│       ├── tinyasr-stt.js     # local TinyASR STT: reads local/cached assets, 16 kHz audio
 │       ├── audio-capture.js
 │       ├── mixed-language.js
 │       ├── recognition.js

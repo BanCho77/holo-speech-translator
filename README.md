@@ -21,6 +21,7 @@
 - Speech recognition options: Chrome Web Speech, Deepgram, or Groq Whisper.
 - Side panel with subtitle history.
 - English, Indonesian, and Japanese interface.
+- Popup header with the installed version number and an **Update** button that opens the HOLO Speech Translator update page at https://holoexten.pages.dev/extensions/holo-speech-translator directly.
 
 ## Installation
 

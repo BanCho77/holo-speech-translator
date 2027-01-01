@@ -10,7 +10,13 @@
   <header class="topbar">
     <div class="brand">
       <img class="logo" src="../icons/icon-128.png" alt="" width="36" height="36" />
-      <div><strong id="appName" data-i18n="appName">HOLO Speech Translator</strong><span id="appSubtitle" data-i18n="appSubtitle">Live subtitles</span></div>
+      <div>
+        <strong id="appName" data-i18n="appName">HOLO Speech Translator</strong>
+        <div class="brand-meta">
+          <span id="appVersion" class="app-version" title="Installed version: v2.2.0">v2.2.0</span>
+          <button type="button" id="btnUpdate" class="update-btn" data-i18n="update" data-i18n-title="updateOpenTitle" title="Open the HOLO Speech Translator update page">Update</button>
+        </div>
+      </div>
     </div>
     <div class="header-actions">
       <select id="uiLanguage" class="ui-language" data-i18n-aria="interfaceLanguage" aria-label="Interface language">
@@ -54,9 +60,25 @@
           </select></label>
           <label class="row"><span data-i18n="sttProvider">STT provider</span><select id="sttEngineHome">
             <option value="chrome" data-i18n="sttChrome">Chrome Web Speech (default)</option>
+            <option value="tinyasr" data-i18n="sttTinyAsr">TinyASR (local, no API key)</option>
             <option value="deepgram" data-i18n="sttDeepgram">Deepgram (WebSocket real-time)</option>
             <option value="groq_whisper" data-i18n="sttGroqWhisper">Groq Whisper (REST, 5 seconds)</option>
           </select></label>
+
+          <!-- TinyASR: tidak ada unduhan otomatis. Pengguna memilih model dan menekan tombol unduh. -->
+          <label class="row tinyasr-row" id="tinyAsrModelRowHome" hidden>
+            <span data-i18n="tinyAsrModelLabel">TinyASR model language</span>
+            <select id="tinyAsrModelHome" data-i18n-aria="tinyAsrModelLabel" aria-label="TinyASR model language"></select>
+          </label>
+          <div class="tinyasr-box" id="tinyAsrBoxHome" hidden>
+            <p class="note" data-i18n="tinyAsrModelNote">Nothing is downloaded automatically. Choose one language model above, then click “Download model”.</p>
+            <p class="note tinyasr-warn" id="tinyAsrWarnHome" hidden></p>
+            <div class="tinyasr-actions">
+              <button type="button" id="btnTinyAsrDownloadHome" class="key-btn" data-i18n="tinyAsrDownload">Download model</button>
+            </div>
+            <p class="note tinyasr-status" id="tinyAsrStatusHome" role="status" aria-live="polite"></p>
+          </div>
+
           <label class="row"><span data-i18n="second">Second language</span><select id="secondaryLang"></select></label>
           <label class="switch-row"><span data-i18n="enableSecond">Enable second language</span><input id="secondaryEnabled" type="checkbox" class="switch" /></label>
           <label class="switch-row"><span data-i18n="mixed">Mixed-language detection</span><input id="mixedLanguageEnabled" type="checkbox" class="switch" /></label>
@@ -132,9 +154,24 @@
 
           <label class="row"><span data-i18n="sttProvider">STT provider</span><select id="sttEngineAi">
             <option value="chrome" data-i18n="sttChrome">Chrome Web Speech (default)</option>
+            <option value="tinyasr" data-i18n="sttTinyAsr">TinyASR (local, no API key)</option>
             <option value="deepgram" data-i18n="sttDeepgram">Deepgram (WebSocket real-time)</option>
             <option value="groq_whisper" data-i18n="sttGroqWhisper">Groq Whisper (REST, 5 seconds)</option>
           </select></label>
+
+          <!-- TinyASR: pilih bahasa/model yang akan diunduh; tidak ada unduhan otomatis. -->
+          <label class="row tinyasr-row" id="tinyAsrModelRowAi" hidden>
+            <span data-i18n="tinyAsrModelLabel">TinyASR model language</span>
+            <select id="tinyAsrModelAi" data-i18n-aria="tinyAsrModelLabel" aria-label="TinyASR model language"></select>
+          </label>
+          <div class="tinyasr-box" id="tinyAsrBoxAi" hidden>
+            <p class="note" data-i18n="tinyAsrModelNote">Nothing is downloaded automatically. Choose one language model above, then click “Download model”.</p>
+            <p class="note tinyasr-warn" id="tinyAsrWarnAi" hidden></p>
+            <div class="tinyasr-actions">
+              <button type="button" id="btnTinyAsrDownloadAi" class="key-btn" data-i18n="tinyAsrDownload">Download model</button>
+            </div>
+            <p class="note tinyasr-status" id="tinyAsrStatusAi" role="status" aria-live="polite"></p>
+          </div>
 
           <div class="keybox" id="boxDeepgram" hidden>
             <input id="keyDeepgram" type="password" placeholder="Deepgram API key" />
@@ -155,7 +192,7 @@
           <label class="switch-row">
             <input type="checkbox" id="chkDiarize" class="switch" />
             <span data-i18n="diarizeLabel">Separate speakers (diarization)</span>
-            <small class="note" data-i18n="diarizeNote">Label Speaker 1, 2, 3… in the side panel.</small>
+            <small id="diarizeNote" class="note" data-i18n="diarizeNote">Label Speaker 1, 2, 3… in the side panel.</small>
           </label>
 
           <p id="engineStatus" class="note status" data-i18n="keysSavedLocally">All keys are stored only on this device.</p>
@@ -174,6 +211,7 @@
   <script src="../i18n/id/popup.js"></script>
   <script src="../i18n/ja/popup.js"></script>
   <script src="components/popup-shell.js"></script>
+  <script src="../assets/tinyasr/tinyasr-catalog.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>

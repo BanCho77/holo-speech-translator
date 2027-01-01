@@ -48,6 +48,7 @@ const DEFAULTS = {
    maxWords: 0,
    segmentPreset: "auto",
    sttEngine: "chrome", // Added
+   tinyasrModel: "", // Model TinyASR yang dipilih & diunduh manual dari popup
    diarize: true,
 };
 
@@ -96,6 +97,7 @@ const ENGINE_LABELS = {
    deepl: "DeepL",
    deepgram: "Deepgram",
    groq_whisper: "Groq Whisper",
+   tinyasr: "TinyASR (lokal)",
 };
 
 let lastEventAt = 0;
@@ -225,9 +227,10 @@ async function loadSettings() {
       finalSentence = local.finalSentence === true;
       aiKeys = local.aiKeys || {};
       
-      // Fallback: read sttEngine directly from storage if the background message fails/is slow
-      const sync = await chrome.storage.sync.get({ sttEngine: "chrome" });
+      // Fallback: read STT settings directly from storage if the background message fails/is slow
+      const sync = await chrome.storage.sync.get({ sttEngine: "chrome", tinyasrModel: "" });
       settings.sttEngine = sync.sttEngine;
+      settings.tinyasrModel = sync.tinyasrModel || "";
    } catch {}
 }
 
@@ -237,12 +240,17 @@ window.onAiSttResult = ({ transcript, isFinal, words }) => {
    if (!chunk) return;
 
    // Get the last speaker from `words` (Deepgram sends `speaker: 0/1/2…`).
-   const lastSpeaker = lastWordSpeaker(words);
+   const diarization = engineSupportsDiarization();
+   const lastSpeaker = diarization ? lastWordSpeaker(words) : null;
    if (lastSpeaker != null) {
       currentSpeaker = lastSpeaker;
       speakerActive.set(currentSpeaker, true);
       speakerSeen = true;
-   } else if (usingAiStt() && settings.diarize && !speakerSeen && !diarizeNoticeShown) {
+   } else if (!diarization) {
+      // TinyASR/Groq Whisper send no speaker labels. Clear any label left over
+      // from a previous Deepgram session so it is not reused by mistake.
+      currentSpeaker = null;
+   } else if (!speakerSeen && !diarizeNoticeShown) {
       // Speaker not detected yet (Deepgram needs ~2-3 seconds of initial audio
       // to distinguish speakers). Report it to the sub-status.
       diarizeNoticeShown = true;
@@ -306,9 +314,14 @@ let speakerActive = new Map();
 let speakerSeen = false;
 let diarizeNoticeShown = false;
 
-// True when the user selected a cloud STT engine (e.g. Deepgram), not Chrome.
+// True when the user selected a non-Chrome STT engine (cloud or local TinyASR).
 function usingAiStt() {
    return Boolean(settings.sttEngine && settings.sttEngine !== "chrome");
+}
+
+// Only Deepgram supplies speaker labels. TinyASR and Groq Whisper do not.
+function engineSupportsDiarization() {
+   return settings.sttEngine === "deepgram" && settings.diarize !== false;
 }
 
 function sttProviderLabel() {
@@ -346,6 +359,24 @@ function setupAiSttHandlers() {
    };
 }
 
+function setupTinyAsrHandlers() {
+   const mod = window.TinyAsrModule;
+   if (!mod) return;
+
+   mod.onResult = (result) => window.onAiSttResult(result);
+
+   mod.onStatus = (info) => {
+      if (!running || stopping) return;
+      lastEventAt = Date.now();
+      reportSttStatus("info", info.message, info.provider);
+   };
+
+   mod.onError = (err) => {
+      if (!running || stopping) return;
+      reportSttStatus("error", `${err.stage}: ${err.message}`, err.provider);
+   };
+}
+
 function startStt() {
    if (!running || stopping) return;
    const runToken = ++sttRunToken;
@@ -359,6 +390,34 @@ function startStt() {
 
    const engine = settings.sttEngine;
    const label = sttProviderLabel();
+
+   if (engine === "tinyasr") {
+      if (!window.TinyAsrModule) {
+         reportSttStatus("error", "Modul TinyASR tidak termuat (listener/modules/tinyasr-stt.js).");
+         return;
+      }
+
+      setupTinyAsrHandlers();
+      setStatus("rec", "Menyiapkan " + label + "…", "Menyiapkan mesin STT lokal…");
+
+      window.TinyAsrModule.start(stream, {
+         language: settings.speechLang,
+         modelFile: settings.tinyasrModel,
+      })
+         .then(() => {
+            if (!running || stopping || runToken !== sttRunToken) return;
+            errorText = "";
+            lastEventAt = Date.now();
+            setStatus("rec", ET("listening"), label + " • " + languagePairLabel());
+            reportSttStatus("info", `${label} aktif — audio diproses di perangkat.`);
+         })
+         .catch((err) => {
+            if (!running || stopping || runToken !== sttRunToken) return;
+            reportSttStatus("error", err?.message || String(err));
+         });
+      return;
+   }
+
    const key = String(aiKeys[engine] || "").trim();
 
    if (!key) {
@@ -397,14 +456,17 @@ function startStt() {
       });
 }
 
-// Restart the currently active STT path (Chrome or cloud). Always stop the
-// cloud module first so no old WebSocket/audio lingers when switching engines,
-// then ignore callbacks from stale attempts.
+// Restart the currently active STT path (Chrome, cloud, or local TinyASR).
+// Always stop cloud/local modules first so no old WebSocket/audio lingers when
+// switching engines, then ignore callbacks from stale attempts.
 async function restartStt() {
    if (!running || stopping) return;
    const token = ++sttRunToken;
    try {
       await window.AiSttModule?.stop?.();
+   } catch {}
+   try {
+      await window.TinyAsrModule?.stop?.();
    } catch {}
    if (!running || stopping || token !== sttRunToken) return;
    startStt();
@@ -1046,9 +1108,16 @@ async function stop() {
    clearInterval(clockTimer);
    clearTimeout(restartTimer);
 
-   // Stop AI STT modules if running
+   // Stop cloud/local STT modules if running
    if (window.AiSttModule) {
-      await window.AiSttModule.stop();
+      try {
+         await window.AiSttModule.stop();
+      } catch {}
+   }
+   if (window.TinyAsrModule) {
+      try {
+         await window.TinyAsrModule.stop();
+      } catch {}
    }
 
    // Send the remaining sentence before all timers and recognizers are stopped.
@@ -1171,6 +1240,7 @@ chrome.storage.onChanged.addListener((changes, area) => {
    if (area !== "sync") return;
    let langChanged = false;
    let sttChanged = false;
+   let tinyModelChanged = false;
    for (const [key, change] of Object.entries(changes)) {
       if (key in settings) {
          if ((key === "speechLang" || key === "targetLang") && settings[key] !== change.newValue) {
@@ -1178,6 +1248,9 @@ chrome.storage.onChanged.addListener((changes, area) => {
          }
          if (key === "sttEngine" && settings[key] !== change.newValue) {
             sttChanged = true;
+         }
+         if (key === "tinyasrModel" && settings[key] !== change.newValue) {
+            tinyModelChanged = true;
          }
          settings[key] = change.newValue;
       }
@@ -1195,7 +1268,49 @@ chrome.storage.onChanged.addListener((changes, area) => {
       view.langPair.textContent = languagePairLabel();
       setSub(ET("languageChanged"));
       void restartStt();
+      return;
    }
+   // Memilih model tidak mengunduh apa pun. Bila TinyASR belum benar-benar
+   // berjalan (mis. percobaan sebelumnya gagal karena model belum diunduh),
+   // coba lagi dengan model yang baru dipilih. Bila sedang berjalan, ganti
+   // model hanya jika model baru sudah tersimpan lengkap di cache; selain itu
+   // sesi lama tetap berjalan sampai unduhan model baru selesai.
+   if (tinyModelChanged && running && settings.sttEngine === "tinyasr") {
+      const nextFile = settings.tinyasrModel;
+      if (!window.TinyAsrModule?.running) {
+         setSub("Model TinyASR dipilih — mencoba memuat ulang…");
+         void restartStt();
+      } else if (nextFile && globalThis.TinyAsrCatalog) {
+         const C = globalThis.TinyAsrCatalog;
+         void Promise.all([
+            C.cacheHas(C.modelUrl(nextFile)),
+            C.cacheHas(C.cacheKeyFor(C.RUNTIME.relaxed)),
+            C.cacheHas(C.cacheKeyFor(C.RUNTIME.plain)),
+            C.cacheHas(C.cacheKeyFor(C.RUNTIME.vad)),
+         ])
+            .then(([hasModel, hasRelaxed, hasPlain, hasVad]) => {
+               if (!hasModel || !(hasRelaxed || hasPlain) || !hasVad) return;
+               if (!running || stopping) return;
+               if (settings.sttEngine !== "tinyasr" || settings.tinyasrModel !== nextFile) return;
+               if (!window.TinyAsrModule?.running) return;
+               setSub("Model TinyASR diganti — memuat ulang…");
+               void restartStt();
+            })
+            .catch(() => {});
+      }
+   }
+});
+
+// Unduhan model TinyASR hanya dimulai dari tombol di popup. Setelah selesai,
+// sesi TinyASR yang sudah berjalan langsung dimuat ulang dengan model tersebut.
+chrome.storage.onChanged.addListener((changes, area) => {
+   if (area !== "local" || !changes.tinyasrDownload) return;
+   const state = changes.tinyasrDownload.newValue;
+   if (!state || state.status !== "done") return;
+   if (!running || stopping || settings.sttEngine !== "tinyasr") return;
+   if (state.file !== settings.tinyasrModel) return;
+   setSub("Model TinyASR siap — memuat ulang…");
+   void restartStt();
 });
 
 // STT keys saved/removed from the popup are reused immediately while a session is active.

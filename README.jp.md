@@ -2,7 +2,7 @@
 
 タブの音声から発話を取得し、動画やライブ配信の上にリアルタイムの翻訳字幕を表示する Google Chrome 拡張機能（Manifest V3）です。
 
-- **バージョン:** 2.1.0
+- **バージョン:** 2.2.0
 - **対応インターフェース言語:** 英語、インドネシア語、日本語
 - **提供状況:** 限定テスト用のリリース候補
 
@@ -31,6 +31,7 @@ HOLO Speech Translator は、アクティブなタブの音声を取得し、音
 - 句読点、発話の間隔、単語数制限、手動分割による文の区切り。
 - 設定可能なオーバーレイ：文字サイズ、背景、縁取り、位置、翻訳の音声読み上げ（TTS）。
 - セッションの開始／停止用キーボードショートカット `Alt+Shift+1`。
+- ポップアップのヘッダーにインストール済みのバージョン番号を表示し、**更新**ボタンを押すと https://holoexten.pages.dev/extensions/holo-speech-translator の HOLO Speech Translator 更新ページを直接開きます。
 
 ### 音声認識（STT）エンジン
 
@@ -39,6 +40,7 @@ HOLO Speech Translator は、アクティブなタブの音声を取得し、音
 | Chrome Web Speech | 組み込み、API キー不要、Chrome 135 以降が必要。 |
 | Deepgram | リアルタイム WebSocket ストリーミング、話者分離に対応、Deepgram API キーが必要。 |
 | Groq Whisper | 5秒の音声チャンクを使う REST API、Groq API キーが必要。 |
+| TinyASR | デバイス上で動くローカル WebAssembly エンジン。API キー不要、話者分離なし。自動では何もダウンロードされません。ポップアップの STT provider の下で TinyASR モデルの言語を選び、「モデルをダウンロード」をクリックしてください。ランタイム、VAD、選んだモデルは Cache Storage に保存されます。 |
 
 ### 翻訳エンジン
 
@@ -58,7 +60,7 @@ HOLO Speech Translator は、アクティブなタブの音声を取得し、音
 - **Google Chrome 135 以降。** タブのトラックから音声を認識するために `SpeechRecognition.start(track)` を使用し、Side Panel API を利用します。
 - Firefox、Safari、古い Edge などの他のブラウザーは対応していません。
 - 動画ページは `http` または `https` を使用し、実際に音声が再生されている必要があります。
-- 翻訳およびクラウドベースの STT にはインターネット接続が必要です。
+- 翻訳およびクラウドベースの STT にはインターネット接続が必要です。TinyASR がアセットをダウンロードするのは、ポップアップでモデルを選び「モデルをダウンロード」をクリックしたときだけです：WebAssembly ランタイム（約 0.9 MB）、Silero VAD（約 1.9 MB）、選んだ言語モデル1つ（約 30〜38 MB）。キャッシュ後は再ダウンロードせずローカルで音声認識します。選んだモデルは話される言語と一致している必要があります。
 
 ## テスト用のインストール
 
@@ -71,12 +73,14 @@ HOLO Speech Translator は、アクティブなタブの音声を取得し、音
 ## プライバシーとデータ
 
 - **テレメトリー、分析、広告、プロジェクト運営のサーバーはありません。** 拡張機能は、ユーザーが選択した機能に必要な第三者サービスのみに接続します。
+- **更新ボタン**は、クリックしたときに HOLO ウェブサイトの更新ページ（`https://holoexten.pages.dev/extensions/holo-speech-translator`）を新しいタブで開くだけです。この機能のために拡張機能が GitHub API へリクエストを送ったり、ユーザーデータ、音声、API キーを送信したりすることはありません。
 - **API キーや個人データはパッケージに含まれていません。** ユーザーが入力した API キーは、そのデバイスの `chrome.storage.local` に保存されます。
 - **API キーは暗号化されません。** ブラウザープロファイルにアクセスできる人なら誰でも読み取れます。キーを含む Chrome プロファイルのフォルダーを共有しないでください。
 - **タブの音声:**
   - Chrome Web Speech では、音声は Chrome の音声認識サービスで処理されます。
   - Deepgram では、タブの音声が Deepgram に直接送信されます。
   - Groq Whisper では、5秒の音声チャンクが Groq に直接送信されます。
+  - TinyASR では、タブの音声はデバイス上で処理され、音声認識サービスには送信されません。TinyASR を選んだときや聞き取りを開始したときには何もダウンロードされません。ポップアップでモデルを選び「モデルをダウンロード」をクリックしたときだけ、WebAssembly ランタイムを jsDelivr/GitHub から、VAD と言語モデルを Hugging Face からダウンロードし、Cache Storage に保存します。ダウンロードに音声は含まれません。
 - **認識されたテキスト**は翻訳のため、Google Translate、MyMemory、または選択した AI プロバイダーに送信されます。
 - **タブの音声はキャプチャ中にローカルでも再生**され、動画の音声が聞こえたままになります。
 - **字幕履歴と STT の状態**は `chrome.storage.session` に保存され、別のファイルには書き込まれません。
@@ -95,7 +99,7 @@ HOLO Speech Translator は、アクティブなタブの音声を取得し、音
 | `tabCapture` | 動画タブから音声をキャプチャします。 |
 | `sidePanel` | Chrome のサイドパネルに字幕履歴を表示します。 |
 
-**Host permissions** は使用するサービスエンドポイントのみを対象とします：Google Translate、MyMemory、Gemini、Groq、Cloudflare、DeepL Free/Pro、Deepgram。
+**Host permissions** は使用するサービスエンドポイントのみを対象とします：Google Translate、MyMemory、Gemini、Groq、Cloudflare、DeepL Free/Pro、Deepgram、および「モデルをダウンロード」をクリックしたときに TinyASR のコンポーネントを取得する jsDelivr、GitHub raw、Hugging Face。HOLO の更新ページは通常のタブで開くため、追加の host permission は必要ありません。TinyASR の WebAssembly を実行できるよう、拡張機能ページの CSP に `'wasm-unsafe-eval'` を許可しています。
 
 **コンテンツスクリプト**は `<all_urls>` に一致するすべてのウェブページで実行され、どの動画サイトでもオーバーレイを表示できるようにします。内部リソースは `web_accessible_resources` で公開されていません。
 
@@ -113,9 +117,14 @@ Live Speech Translator/
 │   ├── listener.html
 │   ├── listener.css
 │   └── listener.js            # エンジンウィンドウ：音声、STT、翻訳キュー
+├── assets/
+│   └── tinyasr/
+│       ├── tinyasr-catalog.js # ランタイム／VAD／モデルのカタログと Cache Storage ヘルパー（popup・background・engine）
+│       └── tinyasr-worker.js  # TinyASR WebAssembly ワーカー（シングルスレッド）
 ├── listener/
 │   └── modules/
 │       ├── ai-stt.js          # Deepgram と Groq Whisper のクライアント
+│       ├── tinyasr-stt.js     # ローカル TinyASR STT：ローカル／キャッシュ済みアセットを読み込み、16 kHz 音声
 │       ├── audio-capture.js
 │       ├── mixed-language.js
 │       ├── recognition.js

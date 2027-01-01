@@ -28,6 +28,7 @@ const DEFAULTS = {
    panelOnly: false,
    showOverlay: true,
    sttEngine: "chrome",
+   tinyasrModel: "", // Bahasa/model TinyASR yang dipilih pengguna untuk diunduh manual
    diarize: true,
 };
 
@@ -1011,6 +1012,187 @@ async function translateText(text, target, source, sourceHint, options) {
    throw lastError || new Error(BT("errTranslationFailed"));
 }
 
+/* ------------------------------------------------------------------ */
+/* TinyASR lokal: unduh runtime + VAD + model secara manual            */
+/* ------------------------------------------------------------------ */
+// Hanya berjalan saat pengguna menekan "Unduh model" di popup. Halaman
+// engine sendiri tidak pernah memanggil jaringan untuk aset TinyASR.
+
+const TINYASR_DOWNLOAD_KEY = "tinyasrDownload";
+let tinyAsrJob = null; // { file, promise }
+let tinyAsrWriteChain = Promise.resolve(); // antrean tulis status unduhan ke storage.local
+
+async function getTinyAsrDownload() {
+   try {
+      const stored = await chrome.storage.local.get({ [TINYASR_DOWNLOAD_KEY]: null });
+      return stored[TINYASR_DOWNLOAD_KEY] || null;
+   } catch {
+      return null;
+   }
+}
+
+function isValidWasm(buffer) {
+   try {
+      return Boolean(buffer) && WebAssembly.validate(new Uint8Array(buffer));
+   } catch {
+      return false;
+   }
+}
+
+async function runTinyAsrDownload(file) {
+   const C = globalThis.TinyAsrCatalog;
+   if (!C) throw new Error("Katalog aset TinyASR tidak termuat.");
+   const model = C.getModel(file);
+   if (!model) throw new Error("Model TinyASR tidak dikenali: " + file);
+
+   let lastWrite = 0;
+   let lastState = null;
+   const report = (patch, force = false) => {
+      const now = Date.now();
+      lastState = { file, ...patch, at: now };
+      if (!force && now - lastWrite < 400) return tinyAsrWriteChain;
+      lastWrite = now;
+      const snapshot = { ...lastState };
+      tinyAsrWriteChain = tinyAsrWriteChain
+         .catch(() => {})
+         .then(() => chrome.storage.local.set({ [TINYASR_DOWNLOAD_KEY]: snapshot }))
+         .catch(() => {});
+      return tinyAsrWriteChain;
+   };
+
+   // 1) Runtime WebAssembly: coba relaxed SIMD, lalu build biasa.
+   await report({ status: "downloading", phase: "runtime", got: 0, total: 0, error: "" }, true);
+
+   const relaxedKey = C.RUNTIME.relaxed.urls[0];
+   const cachedRelaxed = await C.cacheGet(relaxedKey);
+   if (!isValidWasm(cachedRelaxed)) {
+      let relaxed = null;
+      for (const url of C.RUNTIME.relaxed.urls) {
+         try {
+            const buf = await C.download(url, (got, total) => {
+               void report({ status: "downloading", phase: "runtime", got, total, error: "" });
+            });
+            if (isValidWasm(buf)) {
+               relaxed = buf;
+               break;
+            }
+         } catch (err) {
+            console.warn("[TinyASR] gagal mengunduh runtime relaxed:", url, err);
+         }
+      }
+      if (relaxed) {
+         if (!(await C.cachePut(relaxedKey, relaxed))) {
+            throw new Error("Runtime TinyASR gagal disimpan ke cache browser.");
+         }
+      } else {
+         const plainKey = C.RUNTIME.plain.urls[0];
+         const cachedPlain = await C.cacheGet(plainKey);
+         if (!isValidWasm(cachedPlain)) {
+            let plain = null;
+            for (const url of C.RUNTIME.plain.urls) {
+               try {
+                  const buf = await C.download(url, (got, total) => {
+                     void report({ status: "downloading", phase: "runtime", got, total, error: "" });
+                  });
+                  if (isValidWasm(buf)) {
+                     plain = buf;
+                     break;
+                  }
+               } catch (err) {
+                  console.warn("[TinyASR] gagal mengunduh runtime biasa:", url, err);
+               }
+            }
+            if (!plain) throw new Error("Runtime TinyASR gagal diunduh.");
+            if (!(await C.cachePut(plainKey, plain))) {
+               throw new Error("Runtime TinyASR gagal disimpan ke cache browser.");
+            }
+         }
+      }
+   }
+
+   // 2) VAD Silero.
+   await report({ status: "downloading", phase: "vad", got: 0, total: 0, error: "" }, true);
+   const vadKey = C.RUNTIME.vad.urls[0];
+   let vad = await C.cacheGet(vadKey);
+   if (!vad || !vad.byteLength) {
+      let lastErr = null;
+      for (const url of C.RUNTIME.vad.urls) {
+         try {
+            vad = await C.download(url, (got, total) => {
+               void report({ status: "downloading", phase: "vad", got, total, error: "" });
+            });
+            break;
+         } catch (err) {
+            lastErr = err;
+            vad = null;
+            console.warn("[TinyASR] gagal mengunduh VAD:", url, err);
+         }
+      }
+      if (!vad) throw new Error("VAD Silero gagal diunduh: " + (lastErr?.message || "tidak ada respons"));
+      if (!(await C.cachePut(vadKey, vad))) {
+         throw new Error("VAD Silero gagal disimpan ke cache browser.");
+      }
+   }
+
+   // 3) Model bahasa yang dipilih pengguna.
+   await report({ status: "downloading", phase: "model", got: 0, total: 0, error: "" }, true);
+   const modelKey = C.modelUrl(model.file);
+   let modelBuf = await C.cacheGet(modelKey);
+   if (!modelBuf || !modelBuf.byteLength) {
+      modelBuf = await C.download(modelKey, (got, total) => {
+         void report({ status: "downloading", phase: "model", got, total, error: "" });
+      });
+      if (!modelBuf || !modelBuf.byteLength) throw new Error("Model TinyASR kosong.");
+      if (!(await C.cachePut(modelKey, modelBuf))) {
+         throw new Error("Model gagal disimpan ke cache browser (ruang penyimpanan mungkin penuh).");
+      }
+   }
+
+   await report({ status: "done", phase: "done", error: "" }, true);
+   return lastState;
+}
+
+async function startTinyAsrDownload(file) {
+   const C = globalThis.TinyAsrCatalog;
+   if (!C) throw new Error("Katalog aset TinyASR tidak termuat.");
+   if (!C.getModel(file)) throw new Error("Model TinyASR tidak dikenali: " + file);
+
+   if (tinyAsrJob) {
+      if (tinyAsrJob.file === file) return tinyAsrJob.promise;
+      const activeName = C.getModel(tinyAsrJob.file)?.name || tinyAsrJob.file;
+      throw new Error(String(BT("tinyAsrDownloadBusy")).replace("{model}", activeName));
+   }
+
+   const promise = (async () => {
+      try {
+         return await runTinyAsrDownload(file);
+      } catch (err) {
+         const state = {
+            file,
+            status: "error",
+            phase: "done",
+            got: 0,
+            total: 0,
+            error: err?.message || String(err),
+            at: Date.now(),
+         };
+         try {
+            // Tunggu antrean tulisan progres agar tidak menimpa status error ini.
+            await tinyAsrWriteChain.catch(() => {});
+            await chrome.storage.local.set({ [TINYASR_DOWNLOAD_KEY]: state });
+         } catch {}
+         throw err;
+      }
+   })();
+
+   tinyAsrJob = { file, promise };
+   try {
+      return await promise;
+   } finally {
+      if (tinyAsrJob?.promise === promise) tinyAsrJob = null;
+   }
+}
+
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
    if (!msg || typeof msg.type !== "string") return false;
 
@@ -1151,11 +1333,33 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
             if (provider === "groq_whisper") {
                return await testGroqWhisperKey(k);
             }
+            if (provider === "tinyasr") {
+               // Lokal di halaman engine: tanpa API key. Tidak ada unduhan yang dimulai di sini.
+               return {
+                  ok: true,
+                  text: "TinyASR lokal tidak memerlukan API key. Pilih bahasa model lalu klik Unduh model di popup.",
+               };
+            }
             return {
                ok: false,
                error: `Uji otomatis untuk ${provider} belum tersedia.`,
             };
          }
+
+         case "bg:tinyasrDownload": {
+            // Unduh runtime + VAD + model yang dipilih. Hanya dipicu tombol
+            // "Unduh model" pada popup; tidak pernah dipanggil otomatis.
+            const file = String(msg.file || "").trim();
+            try {
+               const state = await startTinyAsrDownload(file);
+               return { ok: true, state };
+            } catch (err) {
+               return { ok: false, error: err?.message || String(err), state: await getTinyAsrDownload() };
+            }
+         }
+
+         case "bg:tinyasrStatus":
+            return { ok: true, state: await getTinyAsrDownload() };
 
          case "bg:logClear":
             await clearLog();
@@ -1204,6 +1408,7 @@ chrome.commands.onCommand.addListener(async (command, tab) => {
 // Shared i18n dictionaries are loaded relative to this service worker entry.
 try {
   importScripts(
+    "../assets/tinyasr/tinyasr-catalog.js",
     "../i18n/common.js",
     "../i18n/en/common.js",
     "../i18n/id/common.js",

@@ -20,6 +20,7 @@ const DEFAULTS = {
    segmentPreset: "auto",
    showOverlay: true,
    diarize: true,
+   tinyasrModel: "", // Model TinyASR yang dipilih untuk diunduh (kosong = belum ada)
 };
 
 const SPEECH_LANGUAGES = [
@@ -339,6 +340,359 @@ function sttSelects() {
    return [$("sttEngineHome"), $("sttEngineAi")].filter(Boolean);
 }
 
+/* ------------------------------------------------------------------ */
+/* TinyASR lokal: pilih model + unduh manual (tidak ada auto-download) */
+/* ------------------------------------------------------------------ */
+
+const TINYASR_DOWNLOAD_KEY = "tinyasrDownload";
+const TINYASR_STALE_MS = 60000; // progres tidak bergerak selama ini = dianggap terputus
+
+let lastTinyAsrDownload = null; // state { file, status, phase, got, total, error, at } dari background
+let tinyAsrInFlight = ""; // file yang sedang dikirim dari popup ini ke background
+const tinyAsrCache = new Map(); // file -> true/false (sudah tersimpan di Cache Storage)
+
+function tinyAsrCatalog() {
+   return globalThis.TinyAsrCatalog || null;
+}
+
+function tinyAsrModelSelects() {
+   return [$("tinyAsrModelHome"), $("tinyAsrModelAi")].filter(Boolean);
+}
+
+function tinyAsrDownloadButtons() {
+   return [$("btnTinyAsrDownloadHome"), $("btnTinyAsrDownloadAi")].filter(Boolean);
+}
+
+function currentTinyAsrModel() {
+   const select = $("tinyAsrModelAi") || $("tinyAsrModelHome");
+   return select ? select.value || "" : "";
+}
+
+function setTinyAsrModel(value) {
+   for (const select of tinyAsrModelSelects()) select.value = value;
+}
+
+function tinyAsrModelName(file) {
+   return tinyAsrCatalog()?.getModel?.(file)?.name || file || "";
+}
+
+function tinyAsrFormat(template, vars = {}) {
+   return String(template || "").replace(/\{(\w+)\}/g, (_, key) =>
+      vars[key] != null ? String(vars[key]) : ""
+   );
+}
+
+// Isi dropdown model di Home & AI. Daftar model diambil dari katalog bersama;
+// memilih opsi di sini tidak memicu unduhan apa pun.
+function fillTinyAsrModelSelects() {
+   const C = tinyAsrCatalog();
+   if (!C) return;
+   const locale = uiLanguage === "id" ? "id" : uiLanguage === "ja" ? "ja" : "en";
+   const models = [...C.MODELS].sort((a, b) => a.name.localeCompare(b.name, locale));
+   for (const select of tinyAsrModelSelects()) {
+      select.innerHTML = "";
+      const placeholder = document.createElement("option");
+      placeholder.value = "";
+      placeholder.textContent = uiText("tinyAsrModelPlaceholder");
+      select.appendChild(placeholder);
+      for (const model of models) {
+         const option = document.createElement("option");
+         option.value = model.file;
+         option.textContent = `${model.name} · ±${model.mb.toFixed(1)} MB`;
+         select.appendChild(option);
+      }
+   }
+   const selected = settings.tinyasrModel || "";
+   setTinyAsrModel(C.getModel(selected) ? selected : "");
+}
+
+function isTinyAsrJobStale(state) {
+   return Boolean(state) && state.status === "downloading" && Date.now() - Number(state.at || 0) > TINYASR_STALE_MS;
+}
+
+function tinyAsrDownloadActive(file, state) {
+   return Boolean(state) && state.status === "downloading" && state.file === file && !isTinyAsrJobStale(state);
+}
+
+function tinyAsrProgressText(state) {
+   const got = (Math.max(0, Number(state.got) || 0) / 1e6).toFixed(1);
+   const total = (Math.max(0, Number(state.total) || 0) / 1e6).toFixed(1);
+   if (state.phase === "runtime") {
+      return tinyAsrFormat(uiText("tinyAsrPhaseRuntime"), { got, total });
+   }
+   if (state.phase === "vad") {
+      return tinyAsrFormat(uiText("tinyAsrPhaseVad"), { got, total });
+   }
+   const pct = Number(total) > 0 ? Math.min(100, Math.round((Number(got) / Number(total)) * 100)) : null;
+   return tinyAsrFormat(uiText("tinyAsrPhaseModel"), {
+      model: tinyAsrModelName(state.file),
+      got,
+      total,
+      pct: pct != null ? ` (${pct}%)` : "",
+   });
+}
+
+async function probeTinyAsrCache(file) {
+   const C = tinyAsrCatalog();
+   if (!C || !file) return;
+   const check = async () => {
+      const [hasModel, hasRelaxed, hasPlain, hasVad] = await Promise.all([
+         C.cacheHas(C.modelUrl(file)),
+         C.cacheHas(C.cacheKeyFor(C.RUNTIME.relaxed)),
+         C.cacheHas(C.cacheKeyFor(C.RUNTIME.plain)),
+         C.cacheHas(C.cacheKeyFor(C.RUNTIME.vad)),
+      ]);
+      return hasModel && (hasRelaxed || hasPlain) && hasVad;
+   };
+   let ok = await check();
+   // Hindari race dengan unduhan yang baru saja selesai saat pemeriksaan berjalan.
+   if (!ok && lastTinyAsrDownload?.file === file && lastTinyAsrDownload?.status === "done") {
+      ok = await check();
+   }
+   tinyAsrCache.set(file, ok);
+   renderTinyAsrStatus();
+}
+
+function syncTinyAsrUI() {
+   const C = tinyAsrCatalog();
+   const homeStt = $("sttEngineHome")?.value || "chrome";
+   const aiStt = $("sttEngineAi")?.value || "chrome";
+
+   for (const [prefix, stt] of [
+      ["Home", homeStt],
+      ["Ai", aiStt],
+   ]) {
+      const visible = stt === "tinyasr";
+      const row = $("tinyAsrModelRow" + prefix);
+      const box = $("tinyAsrBox" + prefix);
+      if (row) row.hidden = !visible;
+      if (box) box.hidden = !visible;
+   }
+   if (!C) return;
+
+   // Pastikan opsi sudah terisi sebelum loadEngineConfig selesai.
+   const sample = $("tinyAsrModelHome");
+   if (sample && !sample.options.length) fillTinyAsrModelSelects();
+   renderTinyAsrStatus();
+}
+
+function renderTinyAsrStatus() {
+   const C = tinyAsrCatalog();
+   const file = currentTinyAsrModel();
+   const model = C && file ? C.getModel(file) : null;
+   const buttons = tinyAsrDownloadButtons();
+   const statusNodes = [$("tinyAsrStatusHome"), $("tinyAsrStatusAi")].filter(Boolean);
+   const warnNodes = [$("tinyAsrWarnHome"), $("tinyAsrWarnAi")].filter(Boolean);
+
+   const setStatus = (text, kind = "") => {
+      for (const el of statusNodes) {
+         el.textContent = text;
+         el.className = "note tinyasr-status" + (kind ? " " + kind : "");
+      }
+   };
+   const setWarn = (text) => {
+      for (const el of warnNodes) {
+         el.textContent = text || "";
+         el.hidden = !text;
+      }
+   };
+   const setButtons = (label, disabled) => {
+      for (const btn of buttons) {
+         btn.textContent = label;
+         btn.disabled = disabled;
+      }
+   };
+
+   if (!C || !model) {
+      setWarn("");
+      setStatus(uiText("tinyAsrStatusNone"));
+      setButtons(uiText("tinyAsrDownload"), true);
+      return;
+   }
+
+   // Peringatan bila model tidak cocok dengan bahasa ucapan yang dipilih.
+   // resolveForModel memeriksa dukungan bahasa pada model terpilih (termasuk
+   // model multi-bahasa), bukan sekadar mencocokkan satu model default.
+   const supported = C.resolveLanguage(settings.speechLang);
+   const resolved = C.resolveForModel(settings.speechLang, model.file);
+   if (!supported) {
+      setWarn(
+         tinyAsrFormat(uiText("tinyAsrUnsupportedLang"), {
+            lang: ExtensionI18n.languageLabel(settings.speechLang),
+         })
+      );
+   } else if (!resolved) {
+      setWarn(
+         tinyAsrFormat(uiText("tinyAsrMismatch"), {
+            model: model.name,
+            lang: ExtensionI18n.languageLabel(settings.speechLang),
+         })
+      );
+   } else {
+      setWarn("");
+   }
+
+   const dl = lastTinyAsrDownload;
+   // Status cache selalu berasal dari pemeriksaan Cache Storage (atau unduhan
+   // yang baru selesai di sesi ini), bukan sekadar riwayat "done" lama.
+   const cached = tinyAsrCache.get(file) === true;
+   const activeSame = tinyAsrDownloadActive(file, dl);
+   const activeOther = Boolean(dl) && dl.status === "downloading" && dl.file !== file && !isTinyAsrJobStale(dl);
+
+   if (tinyAsrInFlight === file && !activeSame) {
+      setStatus(uiText("tinyAsrPreparingDownload"), "warn");
+      setButtons(uiText("tinyAsrDownloading"), true);
+      return;
+   }
+   if (activeSame) {
+      setStatus(tinyAsrProgressText(dl), "warn");
+      setButtons(uiText("tinyAsrDownloading"), true);
+      return;
+   }
+   if (tinyAsrInFlight || activeOther) {
+      const busyFile = tinyAsrInFlight || dl.file;
+      setStatus(tinyAsrFormat(uiText("tinyAsrDownloadBusy"), { model: tinyAsrModelName(busyFile) }), "warn");
+      setButtons(uiText("tinyAsrDownload"), true);
+      return;
+   }
+   if (cached) {
+      setStatus(uiText("tinyAsrStatusCached"), "ok");
+      setButtons(uiText("tinyAsrDownload"), true);
+      return;
+   }
+   if (dl && dl.file === file && dl.status === "error") {
+      setStatus(tinyAsrFormat(uiText("tinyAsrDownloadFailed"), { error: dl.error || "?" }), "err");
+      setButtons(uiText("tinyAsrDownload"), false);
+      return;
+   }
+   if (dl && dl.file === file && dl.status === "downloading" && isTinyAsrJobStale(dl)) {
+      setStatus(uiText("tinyAsrDownloadInterrupted"), "err");
+      setButtons(uiText("tinyAsrDownload"), false);
+      return;
+   }
+   setStatus(uiText("tinyAsrStatusNotCached"));
+   setButtons(uiText("tinyAsrDownload"), false);
+}
+
+async function downloadTinyAsrModel() {
+   const file = currentTinyAsrModel();
+   if (!file) {
+      toast(uiText("tinyAsrSelectFirst"));
+      return;
+   }
+   if (tinyAsrInFlight) return;
+
+   // Simpan pilihan lebih dulu supaya halaman engine memakai model yang sama.
+   settings.tinyasrModel = file;
+   setTinyAsrModel(file);
+   tinyAsrInFlight = file;
+   renderTinyAsrStatus();
+   try {
+      await chrome.storage.sync.set({ tinyasrModel: file });
+   } catch {}
+
+   try {
+      const res = await chrome.runtime.sendMessage({ type: "bg:tinyasrDownload", file });
+      const st = res?.state || null;
+      if (res?.ok) {
+         if (st) lastTinyAsrDownload = st;
+         tinyAsrCache.set(file, true);
+      } else if (st && st.file === file && st.status === "error") {
+         // Kegagalan unduhan file ini (sudah dicatat background).
+         lastTinyAsrDownload = st;
+      } else if (st && st.status === "downloading" && st.file !== file && !isTinyAsrJobStale(st)) {
+         // Unduhan lain masih berjalan: pertahankan statusnya; render akan
+         // menampilkan pesan sibuk untuk file yang baru diminta.
+         lastTinyAsrDownload = st;
+      } else {
+         // Mis. service worker tidak menjawab atau status tidak dikenal.
+         lastTinyAsrDownload = {
+            file,
+            status: "error",
+            phase: "done",
+            error: res?.error || "?",
+            at: Date.now(),
+         };
+      }
+   } catch (err) {
+      lastTinyAsrDownload = {
+         file,
+         status: "error",
+         phase: "done",
+         error: err?.message || String(err),
+         at: Date.now(),
+      };
+      try {
+         await chrome.storage.local.set({ [TINYASR_DOWNLOAD_KEY]: lastTinyAsrDownload });
+      } catch {}
+   } finally {
+      tinyAsrInFlight = "";
+      renderTinyAsrStatus();
+   }
+}
+
+async function loadTinyAsrState() {
+   try {
+      const stored = await chrome.storage.local.get({ [TINYASR_DOWNLOAD_KEY]: null });
+      lastTinyAsrDownload = stored[TINYASR_DOWNLOAD_KEY] || null;
+   } catch {
+      lastTinyAsrDownload = null;
+   }
+   const file = currentTinyAsrModel() || settings.tinyasrModel || "";
+   if (file) await probeTinyAsrCache(file);
+   renderTinyAsrStatus();
+}
+
+// Progres unduhan dari background (tetap berjalan walau popup ditutup).
+chrome.storage.onChanged.addListener((changes, area) => {
+   if (area !== "local" || !changes[TINYASR_DOWNLOAD_KEY]) return;
+   lastTinyAsrDownload = changes[TINYASR_DOWNLOAD_KEY].newValue || null;
+   if (lastTinyAsrDownload?.file && lastTinyAsrDownload.status === "done") {
+      tinyAsrCache.set(lastTinyAsrDownload.file, true);
+   }
+   renderTinyAsrStatus();
+});
+
+/* ------------------------------------------------------------------ */
+/* Versi terpasang & tombol Update (langsung ke situs HOLO)             */
+/* ------------------------------------------------------------------ */
+// Label versi memakai versi ekstensi yang terpasang (manifest). Tombol
+// Update langsung membuka halaman update di situs HOLO; tidak ada
+// pemeriksaan GitHub API maupun permintaan jaringan dari popup.
+
+const UPDATE_PAGE_URL = "https://holoexten.pages.dev/extensions/holo-speech-translator";
+
+function installedVersion() {
+   try {
+      return chrome.runtime.getManifest().version || "";
+   } catch {
+      return "";
+   }
+}
+
+function formatVersionLabel(version) {
+   const value = String(version || "").trim();
+   if (!value) return "";
+   return /^v/i.test(value) ? "v" + value.slice(1) : "v" + value;
+}
+
+function renderVersionLabel() {
+   const versionEl = $("appVersion");
+   if (!versionEl) return;
+   const label = formatVersionLabel(installedVersion());
+   if (!label) return;
+   versionEl.textContent = label;
+   versionEl.title = tinyAsrFormat(uiText("versionInstalledTitle"), { version: label });
+}
+
+async function openUpdatePage() {
+   try {
+      await chrome.tabs.create({ url: UPDATE_PAGE_URL });
+   } catch {
+      toast(uiText("updateOpenFailed"), 3600);
+   }
+}
+
 // Selected values are synced to both dropdowns (Home & AI), so both
 // always represent the engine actually in use.
 function currentEngine() {
@@ -372,6 +726,19 @@ function syncEngineBoxes() {
          $(boxId).hidden = name !== stt;
       }
    }
+
+   // TinyASR runs fully locally and has no speaker diarization or API key.
+   const diarizeEl = $("chkDiarize");
+   if (diarizeEl) diarizeEl.disabled = stt === "tinyasr";
+   const diarizeNote = $("diarizeNote");
+   if (diarizeNote) {
+      const key = stt === "tinyasr" ? "diarizeNoteTinyAsr" : "diarizeNote";
+      diarizeNote.setAttribute("data-i18n", key);
+      diarizeNote.textContent = uiText(key);
+   }
+
+   // Pemilih model TinyASR + tombol unduh manual hanya terlihat saat TinyASR dipilih.
+   syncTinyAsrUI();
 }
 
 function fillEngineFields() {
@@ -539,6 +906,24 @@ function initEngineUI() {
       });
    }
 
+   // ---- TinyASR: memilih model TIDAK mengunduh; unduhan hanya lewat tombol ----
+   for (const select of tinyAsrModelSelects()) {
+      select.addEventListener("change", () => {
+         const value = select.value || "";
+         setTinyAsrModel(value);
+         settings.tinyasrModel = value;
+         debounceSave({ tinyasrModel: value });
+         renderTinyAsrStatus();
+         if (value) void probeTinyAsrCache(value);
+         else renderTinyAsrStatus();
+      });
+   }
+   for (const btn of tinyAsrDownloadButtons()) {
+      btn.addEventListener("click", () => {
+         void downloadTinyAsrModel();
+      });
+   }
+
 $("btnSaveKey").addEventListener("click", async () => {
       const engine = await saveTranslationKeys();
       if (engine === "auto") {
@@ -612,9 +997,15 @@ $("btnSaveKey").addEventListener("click", async () => {
             ? uiText("sttDeepgram")
             : provider === "groq_whisper"
               ? uiText("sttGroqWhisper")
-              : uiText("sttChrome");
+              : provider === "tinyasr"
+                ? uiText("sttTinyAsr")
+                : uiText("sttChrome");
       await refreshEngineStatus(uiText("testingStt") + " " + label + "…");
       try {
+         if (provider === "tinyasr") {
+            await refreshEngineStatus(uiText("tinyAsrTestNote"), "ok");
+            return;
+         }
          const res = await chrome.runtime.sendMessage({ type: "bg:testStt", provider, key });
          if (!res?.ok) throw new Error(res?.error || "gagal");
          await refreshEngineStatus(uiText("sttReady") + " " + label + ": " + (res.text || "OK"), "ok");
@@ -734,6 +1125,7 @@ async function init() {
    $("speechLang").addEventListener("change", () => {
       settings.speechLang = $("speechLang").value;
       debounceSave({ speechLang: settings.speechLang }, true);
+      renderTinyAsrStatus();
    });
 
    $("targetLang").addEventListener("change", () => {
@@ -834,6 +1226,10 @@ async function init() {
       }
    });
 
+   $("btnUpdate")?.addEventListener("click", () => {
+      void openUpdatePage();
+   });
+
    $("btnHelp").addEventListener("click", async () => {
       try {
          await chrome.tabs.create({ url: chrome.runtime.getURL("help/help.html") });
@@ -842,6 +1238,7 @@ async function init() {
 
    window.PopupShell?.setup();
    await loadEngineConfig();
+   await loadTinyAsrState();
    await refreshStatus();
    pollTimer = setInterval(refreshStatus, 900);
 }
@@ -865,6 +1262,8 @@ function applyUiLanguage(lang) {
    if (languageSelect) languageSelect.value = next;
 
    refreshLanguageSelects();
+   fillTinyAsrModelSelects();
+   renderVersionLabel();
    renderEngineState();
 
    const helpButton = $("btnHelp");
