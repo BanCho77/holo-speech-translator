@@ -654,13 +654,16 @@ chrome.storage.onChanged.addListener((changes, area) => {
 });
 
 /* ------------------------------------------------------------------ */
-/* Versi terpasang & tombol Update (langsung ke situs HOLO)             */
+/* Versi terpasang, tombol Update, & tombol dukungan Ko-fi            */
 /* ------------------------------------------------------------------ */
 // Label versi memakai versi ekstensi yang terpasang (manifest). Tombol
 // Update langsung membuka halaman update di situs HOLO; tidak ada
 // pemeriksaan GitHub API maupun permintaan jaringan dari popup.
+// Tombol Ko-fi membuka halaman donasi resmi di tab baru. Skrip widget
+// pihak ketiga tidak dimuat karena diblokir CSP ekstensi Manifest V3.
 
 const UPDATE_PAGE_URL = "https://holoexten.pages.dev/extensions/holo-speech-translator";
+const KOFI_PAGE_URL = "https://ko-fi.com/Z4H12DH7LI";
 
 function installedVersion() {
    try {
@@ -690,6 +693,14 @@ async function openUpdatePage() {
       await chrome.tabs.create({ url: UPDATE_PAGE_URL });
    } catch {
       toast(uiText("updateOpenFailed"), 3600);
+   }
+}
+
+async function openKofiPage() {
+   try {
+      await chrome.tabs.create({ url: KOFI_PAGE_URL });
+   } catch {
+      toast(uiText("kofiOpenFailed"), 3600);
    }
 }
 
@@ -1228,6 +1239,10 @@ async function init() {
 
    $("btnUpdate")?.addEventListener("click", () => {
       void openUpdatePage();
+   });
+
+   $("btnKofi")?.addEventListener("click", () => {
+      void openKofiPage();
    });
 
    $("btnHelp").addEventListener("click", async () => {

@@ -10,6 +10,11 @@
   --ok: #22c55e;
   --warn: #f59e0b;
   --err: #ef4444;
+  --kofi-bg: #ffffff;
+  --kofi-bg-hover: #f4f4f5;
+  --kofi-ink: #18181b;
+  --kofi-border: #ffffff;
+  --kofi-focus: #ffffff;
 }
 
 :root[data-theme="light"] {
@@ -20,6 +25,8 @@
   --border: #d7d7de;
   --text: #18181b;
   --muted: #71717a;
+  --kofi-border: #d7d7de;
+  --kofi-focus: #18181b;
 }
 
 * { box-sizing: border-box; }
@@ -48,6 +55,21 @@ body { overflow: hidden; }
 .update-btn::before { content:"↗"; display:inline-block; font-size:10px; line-height:1; }
 .update-btn:hover { color:var(--text); border-color:var(--accent); }
 .update-btn:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
+
+/* Tombol dukungan Ko-fi: tautan langsung tanpa skrip pihak ketiga (CSP MV3) */
+.brand .kofi-btn {
+   display:inline-flex; align-items:center; gap:3px;
+   height:18px; padding:0 7px 0 5px;
+   border:1px solid var(--kofi-border); border-radius:999px;
+   background:var(--kofi-bg); color:var(--kofi-ink);
+   font:inherit; font-size:9.5px; font-weight:700; line-height:1;
+   white-space:nowrap; cursor:pointer;
+   transition:background .15s, border-color .15s;
+}
+.brand .kofi-btn svg { width:11px; height:11px; flex:0 0 auto; fill:none; stroke:currentColor; stroke-width:1.5; stroke-linecap:round; stroke-linejoin:round; }
+.brand .kofi-btn span { color:inherit; font-size:inherit; line-height:1; margin-top:0; }
+.brand .kofi-btn:hover { background:var(--kofi-bg-hover); }
+.brand .kofi-btn:focus-visible { outline:2px solid var(--kofi-focus); outline-offset:1px; }
 
 .header-actions { display:flex; align-items:center; gap:5px; }
 .ui-language { width: 82px; padding:5px; border:1px solid var(--border); border-radius:7px; background:var(--panel2); color:var(--text); font-size:11px; }

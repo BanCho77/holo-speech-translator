@@ -124,6 +124,8 @@ globalThis.COMMON_I18N.en = {
    updateOpenTitle: "Open the HOLO Speech Translator update page",
    versionInstalledTitle: "Installed version: {version}",
    updateOpenFailed: "Could not open the update page. Check your internet connection and try again.",
+   kofiSupportTitle: "Support me on Ko-fi",
+   kofiOpenFailed: "Could not open the Ko-fi page. Check your internet connection and try again.",
    diarizeLabel: "Separate speakers (diarization)",
    diarizeNote: "Label Speaker 1, 2, 3… in the side panel.",
    diarizeNoteTinyAsr: "TinyASR does not separate speakers.",

@@ -124,6 +124,8 @@ globalThis.COMMON_I18N.ja = {
    updateOpenTitle: "HOLO Speech Translator の更新ページを開く",
    versionInstalledTitle: "インストール済みバージョン: {version}",
    updateOpenFailed: "更新ページを開けませんでした。インターネット接続を確認して、もう一度お試しください。",
+   kofiSupportTitle: "Ko-fi で支援する",
+   kofiOpenFailed: "Ko-fi ページを開けませんでした。インターネット接続を確認して、もう一度お試しください。",
    diarizeLabel: "話者を分ける（話者分離）",
    diarizeNote: "サイドパネルで話者 1、2、3…を表示します。",
    diarizeNoteTinyAsr: "TinyASR は話者を分離しません。",

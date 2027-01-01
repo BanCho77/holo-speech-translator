@@ -124,6 +124,8 @@ globalThis.COMMON_I18N.id = {
    updateOpenTitle: "Buka halaman update HOLO Speech Translator",
    versionInstalledTitle: "Versi terpasang: {version}",
    updateOpenFailed: "Tidak bisa membuka halaman update. Periksa koneksi internet lalu coba lagi.",
+   kofiSupportTitle: "Dukung saya di Ko-fi",
+   kofiOpenFailed: "Tidak bisa membuka halaman Ko-fi. Periksa koneksi internet lalu coba lagi.",
    diarizeLabel: "Pisahkan pembicara (diarization)",
    diarizeNote: "Tandai Speaker 1, 2, 3… di panel samping.",
    diarizeNoteTinyAsr: "TinyASR tidak memisahkan pembicara.",
